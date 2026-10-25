@@ -423,7 +423,9 @@ class Database:
         Import owned sections' progress from another node's DB so finished
         hashes are skipped. Existing local rows win (INSERT OR IGNORE).
         """
-        src = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+        # Not mode=ro: read-only opens can miss rows still in the -wal file of
+        # a node that was killed (SQLite may need to create the -shm file).
+        src = sqlite3.connect(str(path))
         src.row_factory = sqlite3.Row
         try:
             meta_row = src.execute(

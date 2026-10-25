@@ -9,6 +9,8 @@ data/
 data_*/
 *.sqlite3
 *.sqlite
+*.sqlite3-*
+*.sqlite-*
 status/
 *.log
 .DS_Store

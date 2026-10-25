@@ -87,13 +87,16 @@ python -m tse_scraper run --shard 1/3 --node-id B
 python -m tse_scraper run --shard 2/3 --node-id C
 # default data dirs: data_r2_shard0of3, data_r2_shard1of3, data_r2_shard2of3
 
-# If node C dies: copy C's data_r2_shard2of3\archive.sqlite3 to node A (as C_copy.sqlite), then on A:
-python -m tse_scraper run --shard 2/3 --node-id A2 --seed-from C_copy.sqlite --data-dir data_r2_shard2of3_takeover
+# If node C dies: copy ALL of C's archive.sqlite3* files (incl. -wal / -shm) into a
+# folder C_copy on node A, then on A:
+python -m tse_scraper run --shard 2/3 --node-id A2 --seed-from C_copy --data-dir data_r2_shard2of3_takeover
 
 # Next morning (pass data dirs or DB files; globs are expanded by the tool)
 python -m tse_scraper merge merged.sqlite data_r2_shard0of3 data_r2_shard1of3 data_r2_shard2of3 data_r2_shard2of3_takeover
 ```
 
+- When copying a DB from a killed node, copy `archive.sqlite3-wal` too: the last few
+  minutes of results may still live there (rehearsal: 94 of 2,846 sections).
 - **N must be the same on every node for the whole night.** To add capacity, give an
   extra machine a sub-slice through a takeover; never change N while running.
 - On restart, a node refuses to run if `--shard` / `--node-id` differ from what its DB

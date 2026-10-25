@@ -176,9 +176,8 @@ def merge_databases(
     stats: list[InputStats] = []
     try:
         for path in inputs:
-            conn.execute(
-                "ATTACH DATABASE ? AS inp", (f"{path.resolve().as_uri()}?mode=ro",)
-            )
+            # Plain attach (not mode=ro) so rows still in a -wal file are read.
+            conn.execute("ATTACH DATABASE ? AS inp", (path.resolve().as_uri(),))
             try:
                 node = _meta(conn, "inp", "node_id") or path.parent.name or path.stem
                 n_raw = _meta(conn, "inp", "n_shards")

@@ -112,13 +112,18 @@ class AdaptiveLimiter:
                 self._set_rate(new)
             self._window_start = now
 
-    def on_throttle(self, retry_after: float | None = None) -> None:
+    def on_throttle(self, retry_after: float | None = None, reason: str = "") -> None:
         now = self._clock()
         self._window_start = now
         if now - self._last_decrease >= self.decrease_cooldown_s:
             new = max(self.floor, self.rate / 2)
             if new < self.rate:
-                log.warning("throttled: rate limit %.1f -> %.1f req/s", self.rate, new)
+                log.warning(
+                    "throttled (%s): rate limit %.1f -> %.1f req/s",
+                    reason or "?",
+                    self.rate,
+                    new,
+                )
             self._set_rate(new)
             self._last_decrease = now
         if retry_after and retry_after > 0:
@@ -231,7 +236,7 @@ class RateLimitedClient:
                 resp = await self._client.get(url, headers=headers)
             except httpx.TimeoutException as exc:
                 self._note_error()
-                self.limiter.on_throttle()
+                self.limiter.on_throttle(reason=type(exc).__name__)
                 last_err = f"{type(exc).__name__}: {exc}".rstrip(": ")
                 resp = None
                 transient = True
@@ -245,7 +250,8 @@ class RateLimitedClient:
                 if code in self.throttle_statuses:
                     self._note_error()
                     self.limiter.on_throttle(
-                        _parse_retry_after(resp.headers.get("Retry-After"))
+                        _parse_retry_after(resp.headers.get("Retry-After")),
+                        reason=f"HTTP {code}",
                     )
                     last_err = f"HTTP {code}"
                     transient = True
