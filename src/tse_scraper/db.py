@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 from typing import Any
 
 import aiosqlite
+
+from tse_scraper.sharding import ShardFilter, format_shard_ids
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -83,9 +86,57 @@ CREATE INDEX IF NOT EXISTS idx_bu_results_download
 """
 
 
+NODE_ID_TABLES = ("section_seen", "ea18_hashes", "bu_results")
+
+SHARD_META_KEYS = ("shard_ids", "n_shards", "node_id")
+
+SEED_COLUMNS: dict[str, tuple[str, ...]] = {
+    "section_seen": (
+        "uf", "municipality_code", "zone", "section", "da", "ha",
+        "principal_section", "first_discovered_at", "last_seen_at", "node_id",
+    ),
+    "ea18_hashes": (
+        "uf", "municipality_code", "zone", "section", "bu_hash",
+        "ea16_da", "ea16_ha", "dr", "hr", "hash_status", "hash_index",
+        "filenames_json", "bu_filename", "ea18_source_url",
+        "ea18_downloaded_at", "local_discovery_time", "node_id",
+    ),
+    "bu_results": (
+        "uf", "municipality_code", "zone", "section", "bu_hash",
+        "tse_avail_time", "tse_receipt_time",
+        "local_discovery_time", "local_download_time",
+        "votes_json", "votes_blank", "votes_null", "total_registered",
+        "bu_path", "parse_error", "node_id",
+    ),
+}
+
+
+def migrate_sync_columns(conn: sqlite3.Connection) -> None:
+    """Same column additions as ``Database._migrate`` for a plain sqlite3 connection."""
+    for table, additions in _column_additions().items():
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, decl in additions.items():
+            if name not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
+
+
+def _column_additions() -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {
+        "section_seen": {
+            "fetch_status": "INTEGER",
+            "fetch_attempts": "INTEGER NOT NULL DEFAULT 0",
+            "fetch_last_at": "TEXT",
+        }
+    }
+    for table in NODE_ID_TABLES:
+        out.setdefault(table, {})["node_id"] = "TEXT"
+    return out
+
+
 class Database:
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, node_id: str | None = None) -> None:
         self.path = path
+        self.node_id = node_id
         self._db: aiosqlite.Connection | None = None
 
     async def connect(self) -> None:
@@ -100,18 +151,14 @@ class Database:
 
     async def _migrate(self) -> None:
         """Add columns introduced after the first release (idempotent)."""
-        cur = await self.db.execute("PRAGMA table_info(section_seen)")
-        cols = {row["name"] for row in await cur.fetchall()}
-        additions = {
-            "fetch_status": "INTEGER",
-            "fetch_attempts": "INTEGER NOT NULL DEFAULT 0",
-            "fetch_last_at": "TEXT",
-        }
-        for name, decl in additions.items():
-            if name not in cols:
-                await self.db.execute(
-                    f"ALTER TABLE section_seen ADD COLUMN {name} {decl}"
-                )
+        for table, additions in _column_additions().items():
+            cur = await self.db.execute(f"PRAGMA table_info({table})")
+            cols = {row["name"] for row in await cur.fetchall()}
+            for name, decl in additions.items():
+                if name not in cols:
+                    await self.db.execute(
+                        f"ALTER TABLE {table} ADD COLUMN {name} {decl}"
+                    )
 
     async def close(self) -> None:
         if self._db:
@@ -292,20 +339,24 @@ class Database:
             """
             INSERT INTO section_seen(
                 uf, municipality_code, zone, section, da, ha,
-                principal_section, first_discovered_at, last_seen_at
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
+                principal_section, first_discovered_at, last_seen_at, node_id
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uf, municipality_code, zone, section) DO UPDATE SET
                 da=excluded.da,
                 ha=excluded.ha,
                 principal_section=COALESCE(excluded.principal_section,
                                            section_seen.principal_section),
                 last_seen_at=excluded.last_seen_at,
+                node_id=COALESCE(section_seen.node_id, excluded.node_id),
                 fetch_attempts=CASE WHEN ? THEN 0 ELSE section_seen.fetch_attempts END,
                 fetch_status=CASE WHEN ? THEN NULL ELSE section_seen.fetch_status END,
                 fetch_last_at=CASE WHEN ? THEN NULL ELSE section_seen.fetch_last_at END
             """,
             [
-                (uf, m, z, s, da, ha, pr, at, at, int(reset), int(reset), int(reset))
+                (
+                    uf, m, z, s, da, ha, pr, at, at, self.node_id,
+                    int(reset), int(reset), int(reset),
+                )
                 for (uf, m, z, s, da, ha, pr, at, reset) in rows
             ],
         )
@@ -324,6 +375,88 @@ class Database:
         )
         await self.db.commit()
 
+    async def release_fetch_attempt(
+        self, uf: str, muni: str, zone: str, section: str
+    ) -> None:
+        """Undo an attempt that ended in throttling so the next EA16 cycle retries it."""
+        await self.db.execute(
+            """
+            UPDATE section_seen
+            SET fetch_attempts=MAX(fetch_attempts-1, 0), fetch_last_at=NULL
+            WHERE uf=? AND municipality_code=? AND zone=? AND section=?
+            """,
+            (uf.upper(), muni, zone, section),
+        )
+        await self.db.commit()
+
+    # --- shard layout guard ---------------------------------------------
+
+    async def check_shard_meta(
+        self, shard_filter: ShardFilter, node_id: str
+    ) -> list[str]:
+        """Return human-readable mismatches between stored and requested layout."""
+        stored = {k: await self.get_meta(k) for k in SHARD_META_KEYS}
+        if stored["n_shards"] is None:
+            cur = await self.db.execute("SELECT 1 FROM section_seen LIMIT 1")
+            if await cur.fetchone() is None:
+                return []
+            # Pre-sharding database: it holds the full section set.
+            stored = {"shard_ids": "0", "n_shards": "1", "node_id": None}
+        wanted = {
+            "shard_ids": format_shard_ids(shard_filter.ids),
+            "n_shards": str(shard_filter.n),
+            "node_id": node_id,
+        }
+        return [
+            f"{k}: database has {stored[k]!r}, flags say {wanted[k]!r}"
+            for k in SHARD_META_KEYS
+            if stored[k] is not None and stored[k] != wanted[k]
+        ]
+
+    async def write_shard_meta(self, shard_filter: ShardFilter, node_id: str) -> None:
+        await self.set_meta("shard_ids", format_shard_ids(shard_filter.ids))
+        await self.set_meta("n_shards", str(shard_filter.n))
+        await self.set_meta("node_id", node_id)
+
+    async def seed_from(self, path: Path, shard_filter: ShardFilter) -> dict[str, int]:
+        """
+        Import owned sections' progress from another node's DB so finished
+        hashes are skipped. Existing local rows win (INSERT OR IGNORE).
+        """
+        src = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+        src.row_factory = sqlite3.Row
+        try:
+            meta_row = src.execute(
+                "SELECT value FROM meta WHERE key='node_id'"
+            ).fetchone()
+            fallback_node = meta_row["value"] if meta_row else path.parent.name or path.stem
+            counts: dict[str, int] = {}
+            for table, cols in SEED_COLUMNS.items():
+                src_cols = {r[1] for r in src.execute(f"PRAGMA table_info({table})")}
+                select = ", ".join(c if c in src_cols else f"NULL AS {c}" for c in cols)
+                where = " WHERE bu_path IS NOT NULL" if table == "bu_results" else ""
+                rows = []
+                for r in src.execute(f"SELECT {select} FROM {table}{where}"):
+                    if not shard_filter.owns_parts(
+                        r["uf"], r["municipality_code"], r["zone"], r["section"]
+                    ):
+                        continue
+                    values = dict(r)
+                    if not values.get("node_id"):
+                        values["node_id"] = fallback_node
+                    rows.append(tuple(values[c] for c in cols))
+                before = self.db.total_changes
+                await self.db.executemany(
+                    f"INSERT OR IGNORE INTO {table} ({', '.join(cols)}) "
+                    f"VALUES ({', '.join('?' for _ in cols)})",
+                    rows,
+                )
+                await self.db.commit()
+                counts[table] = self.db.total_changes - before
+            return counts
+        finally:
+            src.close()
+
     async def upsert_ea18_hash(self, row: dict[str, Any]) -> None:
         await self.db.execute(
             """
@@ -331,10 +464,11 @@ class Database:
                 uf, municipality_code, zone, section, bu_hash,
                 ea16_da, ea16_ha, dr, hr, hash_status, hash_index,
                 filenames_json, bu_filename, ea18_source_url,
-                ea18_downloaded_at, local_discovery_time
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ea18_downloaded_at, local_discovery_time, node_id
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uf, municipality_code, zone, section, bu_hash)
             DO UPDATE SET
+                node_id=excluded.node_id,
                 ea16_da=excluded.ea16_da,
                 ea16_ha=excluded.ea16_ha,
                 dr=excluded.dr,
@@ -367,6 +501,7 @@ class Database:
                 row.get("ea18_source_url"),
                 row.get("ea18_downloaded_at"),
                 row.get("local_discovery_time"),
+                self.node_id,
             ),
         )
         await self.db.commit()
@@ -382,10 +517,11 @@ class Database:
                 tse_avail_time, tse_receipt_time,
                 local_discovery_time, local_download_time,
                 votes_json, votes_blank, votes_null, total_registered,
-                bu_path, parse_error
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                bu_path, parse_error, node_id
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uf, municipality_code, zone, section, bu_hash)
             DO UPDATE SET
+                node_id=excluded.node_id,
                 tse_avail_time=excluded.tse_avail_time,
                 tse_receipt_time=excluded.tse_receipt_time,
                 local_download_time=excluded.local_download_time,
@@ -412,6 +548,7 @@ class Database:
                 row.get("total_registered"),
                 row.get("bu_path"),
                 row.get("parse_error"),
+                self.node_id,
             ),
         )
         await self.db.commit()
@@ -443,6 +580,14 @@ class Database:
             ),
             "bu_parse_errors": await scalar(
                 "SELECT COUNT(*) FROM bu_results WHERE bu_path IS NOT NULL AND parse_error IS NOT NULL"
+            ),
+            "sections_done": await scalar(
+                "SELECT COUNT(*) FROM (SELECT DISTINCT uf, municipality_code, zone, section "
+                "FROM bu_results WHERE bu_path IS NOT NULL)"
+            ),
+            "revisions": await scalar(
+                "SELECT COUNT(*) FROM (SELECT 1 FROM ea18_hashes "
+                "GROUP BY uf, municipality_code, zone, section HAVING COUNT(*) > 1)"
             ),
             "last_ea16_cycle_at": last_poll,
         }

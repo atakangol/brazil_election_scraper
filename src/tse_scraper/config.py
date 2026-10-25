@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tse_scraper.sharding import ShardFilter
+
 # Brazilian UFs + overseas (ZZ)
 ALL_UFS: tuple[str, ...] = (
     "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
@@ -52,9 +54,22 @@ class Settings:
     data_dir: Path = field(default_factory=lambda: Path("data"))
     user_agent: str = "tse-scraper/0.1 (+research; respectful rate limit)"
 
+    shard_ids: frozenset[int] = frozenset({0})
+    n_shards: int = 1
+    node_id: str = "local"
+    throttle_on_403: bool = True
+
+    @property
+    def shard_filter(self) -> ShardFilter:
+        return ShardFilter(ids=self.shard_ids, n=self.n_shards)
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "archive.sqlite3"
+
+    @property
+    def status_dir(self) -> Path:
+        return self.data_dir / "status"
 
     @property
     def raw_dir(self) -> Path:
@@ -96,6 +111,10 @@ class Settings:
         pleito: int | None = None,
         election: int | None = None,
         cycle: str | None = None,
+        shard_ids: set[int] | frozenset[int] | None = None,
+        n_shards: int = 1,
+        node_id: str = "local",
+        throttle_on_403: bool = True,
     ) -> Settings:
         if round_num not in ROUND_PRESETS:
             raise ValueError(f"round must be 1 or 2, got {round_num}")
@@ -111,6 +130,10 @@ class Settings:
             workers=workers,
             ufs=ufs if ufs is not None else ALL_UFS,
             data_dir=Path(data_dir),
+            shard_ids=frozenset(shard_ids) if shard_ids is not None else frozenset({0}),
+            n_shards=n_shards,
+            node_id=node_id,
+            throttle_on_403=throttle_on_403,
         )
 
 

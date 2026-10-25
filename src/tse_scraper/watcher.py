@@ -80,6 +80,7 @@ class Ea16Watcher:
         self.db = db
         self.queue = queue
         self.inflight = inflight if inflight is not None else set()
+        self.shard: ShardFilter = settings.shard_filter
         self._stop = asyncio.Event()
 
     def stop(self) -> None:
@@ -165,10 +166,13 @@ class Ea16Watcher:
 
         rows: list[tuple] = []
         to_enqueue: list[SectionQueueItem] = []
-        total = ready = 0
+        total = ready = skipped = 0
 
         for key, da, ha, principal in iter_sections_from_ea16(payload):
             key = SectionKey(uf_u, key.municipality_code, key.zone, key.section).padded()
+            if not self.shard.owns(key):
+                skipped += 1
+                continue
             skey = (key.municipality_code, key.zone, key.section)
             total += 1
             is_ready = bool(da and ha)
@@ -213,12 +217,23 @@ class Ea16Watcher:
             self.inflight.add(item.key)
             await self.queue.put(item)
 
-        log.info(
-            "EA16 %s: sections=%d ready=%d done=%d enqueued=%d",
-            uf_u,
-            total,
-            ready,
-            len(completed),
-            len(to_enqueue),
-        )
+        if self.shard.n > 1:
+            log.info(
+                "EA16 %s: sections=%d ready=%d done=%d enqueued=%d other_shards=%d",
+                uf_u,
+                total,
+                ready,
+                len(completed),
+                len(to_enqueue),
+                skipped,
+            )
+        else:
+            log.info(
+                "EA16 %s: sections=%d ready=%d done=%d enqueued=%d",
+                uf_u,
+                total,
+                ready,
+                len(completed),
+                len(to_enqueue),
+            )
         return len(to_enqueue)
