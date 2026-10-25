@@ -104,6 +104,16 @@ class DownloadWorker:
         )
         result = await self.client.get(url)
         downloaded_at = utc_now_iso()
+        if result.transient:
+            log.debug(
+                "EA18 transient failure %s/%s/%s/%s status=%s (retry next EA16 cycle)",
+                key.uf,
+                key.municipality_code,
+                key.zone,
+                key.section,
+                result.status,
+            )
+            return
         await self.db.mark_fetch_attempt(
             key.uf, key.municipality_code, key.zone, key.section, result.status, downloaded_at
         )
@@ -225,6 +235,12 @@ class DownloadWorker:
         )
         result = await self.client.get(url)
         local_download_time = utc_now_iso()
+        if result.transient:
+            log.debug("BU transient failure %s status=%s (retry next EA16 cycle)", url, result.status)
+            await self.db.release_fetch_attempt(
+                key.uf, key.municipality_code, key.zone, key.section
+            )
+            return
         if result.status != 200 or result.content is None:
             log.warning("BU miss %s status=%s", url, result.status)
             await self.db.upsert_bu_result(
