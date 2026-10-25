@@ -17,12 +17,13 @@ See [docs/tse-scraper-brief.md](docs/tse-scraper-brief.md) for the research brie
 
 ## Setup
 
+Open a terminal in the project folder (the one that contains `requirements.txt`):
+
 ```powershell
-cd "C:\Users\golat\Documents\cursor genel\brazil_election"
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-pip install -e .
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
 Requires Python 3.12+. ASN.1 spec is vendored at `asn1/bu.asn1`.
@@ -33,7 +34,7 @@ Requires Python 3.12+. ASN.1 spec is vendored at `asn1/bu.asn1`.
 python -m tse_scraper run
 ```
 
-On start you are asked **where to store the archive** (default `data_r2`, or `data_r1` for round 1). It shows free disk space and warns under 100 GB. Point it at a big drive, e.g. `D:\tse\r2`.
+On start you are asked **where to store the archive**. Before the download starts it prints the suggested folder’s full path (default `data_r2`, or `data_r1` for round 1, inside the current directory) and the free space on that drive. Press Enter to accept it, or type another path. It then shows that folder’s full path and free space, and warns under 30 GB.
 
 Skip the prompt with `--data-dir` or `-y`:
 
@@ -68,6 +69,12 @@ python -m tse_scraper status --round 1  # default data_r1
 ```
 
 Stop with `Ctrl+C`. Progress is checkpointed in SQLite; already-downloaded BU hashes are skipped on resume.
+
+Stopping also writes a zip beside the data folder (`data_r2.zip`, or `data_r2_shard0of3.zip` for a shard). The database log is folded in first, so the zip does not need the `-wal` file. Press Ctrl+C a second time to skip the zip and leave the folder as it is. Pass `--no-zip` when you are about to start the same run again.
+
+```powershell
+python -m tse_scraper zip data_r2_shard0of3
+```
 
 ## Multi-node sharding (election night)
 
@@ -106,6 +113,12 @@ python -m tse_scraper merge merged.sqlite data_r2_shard0of3 data_r2_shard1of3 da
   and adds +2 req/s per clean 30 s. Sections that still fail after 5 attempts are
   retried on the next EA16 cycle. If TSE turns out to send 403 for missing files,
   restart with `--no-throttle-403`.
+- While this node's own queue is empty, spare capacity downloads randomly chosen
+  ready ballots from the other shards (`Downloaded sample …`). Owned sections always
+  go first. The same IP rate limit applies, so a throttle still slows the whole node.
+  Sampled ballots stay in this node's archive; `merge` keeps the earliest copy.
+  Disable with `--no-sample-outside`. Single-shard runs (`0/1`) have nothing outside
+  to sample.
 - Heartbeat: `<data-dir>/status/<node-id>.json` every 30 s (rate, queue, done, errors in
   the last 5 min, last success, clock offset, public IP). Set `TSE_WEBHOOK_URL` to get a
   one-line POST every 5 min and immediately when there are no successes for 2 min.
@@ -117,6 +130,31 @@ python -m tse_scraper merge merged.sqlite data_r2_shard0of3 data_r2_shard1of3 da
   are not merged; their paths and file counts are printed.
 - Our own timestamps are UTC ISO-8601 with milliseconds; TSE `dr/hr/da/ha` are stored as
   received. Every row has a `node_id`.
+
+## Finish the tail on one machine
+
+Once most sections are in and one line can keep up with what is left, stop every
+shard process and continue on a single machine. `Ctrl+C` writes one zip beside
+that machine's folder (`data_r2_shard0of3.zip`). That zip is the file to send.
+Catch-up opens it.
+
+```powershell
+python -m tse_scraper catchup data_r2_shard0of3.zip data_r2_shard1of3.zip data_r2_shard2of3.zip
+```
+
+Sections already saved stay saved. New downloads go to `data_r2_catchup` (the
+folder is confirmed on start).
+
+Print the gap and stop, without downloading:
+
+```powershell
+python -m tse_scraper catchup data_r2_shard0of3.zip data_r2_shard1of3.zip data_r2_shard2of3.zip --prepare-only -y
+```
+
+The collector keeps running, so a section TSE reopens later is downloaded too.
+Stop it with `Ctrl+C` when the minute summary says every ready section is saved.
+The morning `merge` can take the same zips, or the folders catch-up opened next
+to them, plus `data_r2_catchup`.
 
 Tests (stdlib only): `python -m unittest discover -s tests -t .`
 

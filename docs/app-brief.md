@@ -24,4 +24,4 @@ That is the default. Codes are pleito `3221`, election `6258`, cargo Presidente.
 python -m tse_scraper run
 ```
 
-It asks where to store the archive (default `data_r2`; use a drive with at least 100 GB free). It then polls until you stop it. Sections show up gradually through the night (~516k in total). Progress is checkpointed in SQLite, so a restart continues from where it left off.
+It asks where to store the archive (default `data_r2`; 30 GB free is enough). It then polls until you stop it. Sections show up gradually through the night (~516k in total). Progress is checkpointed in SQLite, so a restart continues from where it left off.

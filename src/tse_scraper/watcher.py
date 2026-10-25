@@ -13,7 +13,9 @@ from tse_scraper.config import Settings
 from tse_scraper.db import Database
 from tse_scraper.http import RateLimitedClient
 from tse_scraper.models import SectionKey, SectionQueueItem
+from tse_scraper.sampler import ForeignSection, SamplePool
 from tse_scraper.sharding import ShardFilter
+from tse_scraper.workqueue import WorkQueues
 from tse_scraper.timeutil import parse_iso, utc_now_iso
 from tse_scraper.urls import ea16_url
 
@@ -97,14 +99,16 @@ class Ea16Watcher:
         settings: Settings,
         client: RateLimitedClient,
         db: Database,
-        queue: asyncio.Queue[SectionQueueItem | None],
+        queue: asyncio.Queue[SectionQueueItem | None] | WorkQueues,
         inflight: set[SectionKey] | None = None,
+        sample_pool: SamplePool | None = None,
     ) -> None:
         self.settings = settings
         self.client = client
         self.db = db
         self.queue = queue
         self.inflight = inflight if inflight is not None else set()
+        self.sample_pool = sample_pool
         self.shard: ShardFilter = settings.shard_filter
         self._stop = asyncio.Event()
 
@@ -128,6 +132,13 @@ class Ea16Watcher:
             log.info("%s", _cycle_message(total))
             if total.sections:
                 log.info("%s", _progress_message(total, self.shard.spec))
+            if self.sample_pool is not None and self.sample_pool.ready_count:
+                ready, taken = self.sample_pool.stats()
+                log.info(
+                    "Outside this shard: %s ready ballots, %s already sampled.",
+                    f"{ready:,}",
+                    f"{taken:,}",
+                )
             try:
                 await asyncio.wait_for(
                     self._stop.wait(), timeout=self.settings.ea16_interval_s
@@ -198,12 +209,23 @@ class Ea16Watcher:
 
         rows: list[tuple] = []
         to_enqueue: list[SectionQueueItem] = []
+        foreign: list[ForeignSection] = []
         total = ready = already_saved = need_download = no_receipt = skipped = 0
 
         for key, da, ha, principal in iter_sections_from_ea16(payload):
             key = SectionKey(uf_u, key.municipality_code, key.zone, key.section).padded()
             if not self.shard.owns(key):
                 skipped += 1
+                if self.sample_pool is not None and da and ha:
+                    foreign.append(
+                        ForeignSection(
+                            key=key,
+                            da=da,
+                            ha=ha,
+                            principal=principal,
+                            discovered_at=polled_at,
+                        )
+                    )
                 continue
             skey = (key.municipality_code, key.zone, key.section)
             total += 1
@@ -250,6 +272,8 @@ class Ea16Watcher:
                 )
 
         await self.db.bulk_upsert_section_seen(rows)
+        if self.sample_pool is not None:
+            self.sample_pool.replace_uf(uf_u, foreign)
 
         for item in to_enqueue:
             self.inflight.add(item.key)

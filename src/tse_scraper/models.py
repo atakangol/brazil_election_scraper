@@ -29,6 +29,7 @@ class SectionQueueItem:
     tse_avail_ha: str | None
     local_discovery_time: str  # ISO UTC
     principal_section: str | None = None
+    sampled: bool = False
 
 
 @dataclass(slots=True)

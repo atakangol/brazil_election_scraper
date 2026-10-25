@@ -78,8 +78,8 @@ flowchart LR
 | Metric | Planning figure |
 |--------|-----------------|
 | HTTP requests (election night) | ~1.05M (≈516k EA18 + ≈516k BU + ≈13.4k EA16) |
-| Stored data | ~10–40 GB (BU + EA18 JSON + DB) |
-| Disk headroom | **≥100 GB** free |
+| Stored data | ~10 GB (BU + EA18 JSON + DB) |
+| Disk headroom | **30 GB** free |
 
 ---
 

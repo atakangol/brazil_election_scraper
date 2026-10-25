@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
-from pathlib import Path
 
 from tse_scraper.bu_parser import parse_bu_bytes
 from tse_scraper.config import Settings
 from tse_scraper.db import Database
 from tse_scraper.http import RateLimitedClient
 from tse_scraper.models import SectionQueueItem
+from tse_scraper.sampler import SamplePool
 from tse_scraper.timeutil import utc_now_iso
 from tse_scraper.urls import bu_url, ea18_url
+from tse_scraper.workqueue import WorkQueues
 
 log = logging.getLogger(__name__)
 
@@ -61,8 +61,9 @@ class DownloadWorker:
         settings: Settings,
         client: RateLimitedClient,
         db: Database,
-        queue: asyncio.Queue[SectionQueueItem | None],
+        queue: WorkQueues,
         inflight: set | None = None,
+        sample_pool: SamplePool | None = None,
     ) -> None:
         self.worker_id = worker_id
         self.settings = settings
@@ -70,22 +71,25 @@ class DownloadWorker:
         self.db = db
         self.queue = queue
         self.inflight = inflight if inflight is not None else set()
+        self.sample_pool = sample_pool
 
     async def run(self) -> None:
         log.debug("Worker %d started", self.worker_id)
         while True:
-            item = await self.queue.get()
+            item, source = await self.queue.get()
             try:
                 if item is None:
                     return
                 await self._process(item)
             except Exception:
+                if item is not None and item.sampled:
+                    self._cooldown_sample(item, 120)
                 label = _section_label(item.key) if item is not None else "?"
                 log.exception("Download failed for %s", label)
             finally:
                 if item is not None:
                     self.inflight.discard(item.key)
-                self.queue.task_done()
+                self.queue.task_done(source)
 
     async def _process(self, item: SectionQueueItem) -> None:
         key = item.key.padded()
@@ -107,10 +111,12 @@ class DownloadWorker:
                 result.url,
                 _error_suffix(result.error),
             )
+            await self._finish_sample(item, cooldown_s=120)
             return
-        await self.db.mark_fetch_attempt(
-            key.uf, key.municipality_code, key.zone, key.section, result.status, downloaded_at
-        )
+        if not item.sampled:
+            await self.db.mark_fetch_attempt(
+                key.uf, key.municipality_code, key.zone, key.section, result.status, downloaded_at
+            )
         if result.status != 200 or result.content is None:
             # 404 = not published (e.g. aggregated section); others are retried
             # by the watcher on a later cycle.
@@ -120,6 +126,7 @@ class DownloadWorker:
                     label,
                     result.url,
                 )
+                await self._finish_sample(item, outcome="missing")
             else:
                 log.warning(
                     "Could not download the receipt for %s: %s %s%s. Will try again on the next list check.",
@@ -128,6 +135,7 @@ class DownloadWorker:
                     result.url,
                     _error_suffix(result.error),
                 )
+                await self._finish_sample(item, cooldown_s=300)
             return
 
         ea18_path = (
@@ -149,8 +157,12 @@ class DownloadWorker:
                 label,
                 url,
             )
+            await self._finish_sample(item, outcome="missing")
             return
 
+        saved = False
+        retry = False
+        had_filename = False
         for idx, h in enumerate(hashes):
             if not isinstance(h, dict):
                 continue
@@ -186,11 +198,13 @@ class DownloadWorker:
                     "ea18_source_url": url,
                     "ea18_downloaded_at": downloaded_at,
                     "local_discovery_time": item.local_discovery_time,
+                    "role": "sample" if item.sampled else "owned",
                 }
             )
 
             if not bu_filename:
                 continue
+            had_filename = True
             if await self.db.has_bu_result(
                 key.uf,
                 key.municipality_code,
@@ -198,9 +212,10 @@ class DownloadWorker:
                 key.section,
                 bu_hash,
             ):
+                saved = True
                 continue
 
-            await self._download_bu(
+            outcome = await self._download_bu(
                 key=key,
                 bu_hash=bu_hash,
                 bu_filename=bu_filename,
@@ -208,6 +223,19 @@ class DownloadWorker:
                 hr=hr,
                 item=item,
             )
+            if outcome == "saved":
+                saved = True
+            elif outcome == "transient":
+                retry = True
+
+        if saved and not retry:
+            await self._finish_sample(item, outcome="saved")
+        elif retry:
+            await self._finish_sample(item, cooldown_s=120)
+        elif not had_filename:
+            await self._finish_sample(item, outcome="missing")
+        else:
+            await self._finish_sample(item, cooldown_s=300)
 
     async def _download_bu(
         self,
@@ -218,7 +246,7 @@ class DownloadWorker:
         dr,
         hr,
         item: SectionQueueItem,
-    ) -> None:
+    ) -> str:
         url = bu_url(
             self.settings,
             key.uf,
@@ -239,10 +267,11 @@ class DownloadWorker:
                 result.url,
                 _error_suffix(result.error),
             )
-            await self.db.release_fetch_attempt(
-                key.uf, key.municipality_code, key.zone, key.section
-            )
-            return
+            if not item.sampled:
+                await self.db.release_fetch_attempt(
+                    key.uf, key.municipality_code, key.zone, key.section
+                )
+            return "transient"
         if result.status != 200 or result.content is None:
             log.warning(
                 "Could not download the ballot for %s: %s %s%s",
@@ -270,9 +299,10 @@ class DownloadWorker:
                     "total_registered": None,
                     "bu_path": None,
                     "parse_error": f"HTTP {result.status}",
+                    "role": "sample" if item.sampled else "owned",
                 }
             )
-            return
+            return "failed"
 
         bu_path = (
             self.settings.raw_dir
@@ -330,10 +360,41 @@ class DownloadWorker:
                 "total_registered": registered,
                 "bu_path": str(bu_path),
                 "parse_error": parse_error,
+                "role": "sample" if item.sampled else "owned",
             }
         )
         if parse_error is None:
-            log.info("Downloaded %s", label)
+            kind = "sample " if item.sampled else ""
+            log.info("Downloaded %s%s", kind, label)
+        return "saved"
+
+    async def _finish_sample(
+        self,
+        item: SectionQueueItem,
+        outcome: str | None = None,
+        cooldown_s: float | None = None,
+    ) -> None:
+        if not item.sampled:
+            return
+        key = item.key.padded()
+        if outcome is not None and item.tse_avail_da and item.tse_avail_ha:
+            await self.db.mark_sample_done(
+                key.uf,
+                key.municipality_code,
+                key.zone,
+                key.section,
+                item.tse_avail_da,
+                item.tse_avail_ha,
+                outcome,
+            )
+            if self.sample_pool is not None:
+                self.sample_pool.mark_settled(key, item.tse_avail_da, item.tse_avail_ha)
+        elif cooldown_s is not None:
+            self._cooldown_sample(item, cooldown_s)
+
+    def _cooldown_sample(self, item: SectionQueueItem, seconds: float) -> None:
+        if item.sampled and self.sample_pool is not None:
+            self.sample_pool.mark_cooldown(item.key, seconds)
 
 
 def _section_label(key) -> str:

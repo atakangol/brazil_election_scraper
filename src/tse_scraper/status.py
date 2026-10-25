@@ -67,6 +67,7 @@ def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
 def summary_line(status: dict[str, Any]) -> str:
     return (
         f"[{status['node_id']} {status['shards']}] done={status['sections_done']} "
+        f"sampled={status.get('samples_saved', 0)} "
         f"queue={status['queue_len']} rps={status['req_per_s']} "
         f"limit={status['current_rate_limit']} err5m={status['errors_5m']} "
         f"last_ok={status['last_success_utc']} clock={status['clock_offset_s']}"

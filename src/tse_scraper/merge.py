@@ -134,6 +134,9 @@ def _upsert_sql(table: str, cols: list[str], src_cols: set[str]) -> str:
     for c in cols:
         if c == "node_id":
             select_parts.append("COALESCE(node_id, :fb)" if "node_id" in src_cols else ":fb")
+        elif c == "role":
+            # Older archives have no role column; those rows are owned work.
+            select_parts.append("COALESCE(role, 'owned')" if "role" in src_cols else "'owned'")
         elif c in src_cols:
             select_parts.append(c)
         else:
@@ -144,6 +147,14 @@ def _upsert_sql(table: str, cols: list[str], src_cols: set[str]) -> str:
     sets = []
     for c in cols:
         if c in pk:
+            continue
+        if c == "role":
+            # A sample can be the earlier copy, but the section is still owned
+            # work if any node downloaded it as its own shard.
+            sets.append(
+                f"{c} = CASE WHEN excluded.role = 'owned' OR {table}.role = 'owned' "
+                f"THEN 'owned' ELSE COALESCE(excluded.role, {table}.role, 'owned') END"
+            )
             continue
         cond = winner
         if table == "section_seen" and c in SECTION_SEEN_EARLIEST:

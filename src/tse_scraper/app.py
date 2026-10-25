@@ -13,7 +13,8 @@ from tse_scraper.config import Settings
 from tse_scraper.db import Database
 from tse_scraper.ele_c import refresh_settings_from_ele_c
 from tse_scraper.http import RateLimitedClient
-from tse_scraper.models import SectionKey, SectionQueueItem
+from tse_scraper.models import SectionKey
+from tse_scraper.sampler import SamplePool, SpareSampler
 from tse_scraper.status import (
     NodeState,
     Webhook,
@@ -24,6 +25,7 @@ from tse_scraper.status import (
 from tse_scraper.timeutil import utc_now_iso
 from tse_scraper.watcher import Ea16Watcher
 from tse_scraper.worker import DownloadWorker
+from tse_scraper.workqueue import WorkQueues
 
 log = logging.getLogger(__name__)
 
@@ -95,8 +97,9 @@ async def run_collector(
         "unknown" if state.clock_offset_s is None else f"{state.clock_offset_s:+.2f} s vs TSE",
     )
     log.info("=" * 60)
+    sampling = settings.spare_sampling
     log.info(
-        "Starting collector round=%s pleito=%s election=%s cycle=%s rps=%.1f workers=%d ufs=%d",
+        "Starting collector round=%s pleito=%s election=%s cycle=%s rps=%.1f workers=%d ufs=%d sampling=%s",
         settings.round,
         settings.pleito,
         settings.election,
@@ -104,23 +107,35 @@ async def run_collector(
         settings.effective_rps,
         settings.workers,
         len(settings.ufs),
+        "on" if sampling else "off",
     )
 
     # Unbounded so EA16 polling never blocks on a download backlog.
-    queue: asyncio.Queue[SectionQueueItem | None] = asyncio.Queue()
+    # Owned sections are always taken before a spare-capacity sample.
+    queue = WorkQueues()
     inflight: set[SectionKey] = set()
+    sample_pool = SamplePool() if sampling else None
+    if sample_pool is not None:
+        sample_pool.load_settled(await db.load_sample_settled())
 
-    watcher = Ea16Watcher(settings, client, db, queue, inflight)
+    watcher = Ea16Watcher(settings, client, db, queue, inflight, sample_pool)
     workers = [
-        DownloadWorker(i, settings, client, db, queue, inflight)
+        DownloadWorker(i, settings, client, db, queue, inflight, sample_pool)
         for i in range(settings.workers)
     ]
+    sampler = (
+        SpareSampler(sample_pool, queue, inflight, depth=settings.workers)
+        if sample_pool is not None
+        else None
+    )
     stop_event = asyncio.Event()
 
     def _ask_stop() -> None:
         log.info("Shutdown requested…")
         stop_event.set()
         watcher.stop()
+        if sampler is not None:
+            sampler.stop()
 
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -135,6 +150,9 @@ async def run_collector(
         for i, w in enumerate(workers)
     ]
     watcher_task = asyncio.create_task(watcher.run(), name="watcher")
+    sampler_task = (
+        asyncio.create_task(sampler.run(), name="sampler") if sampler is not None else None
+    )
     progress_task = asyncio.create_task(
         _progress_loop(db, client, queue, settings, state, interval_s=30.0),
         name="progress",
@@ -143,18 +161,25 @@ async def run_collector(
 
     try:
         await watcher_task
+        if sampler is not None:
+            sampler.stop()
         await queue.join()
     except asyncio.CancelledError:
         watcher.stop()
+        if sampler is not None:
+            sampler.stop()
         raise
     finally:
         watcher.stop()
+        if sampler is not None:
+            sampler.stop()
         progress_task.cancel()
         clock_task.cancel()
         for _ in workers:
             await queue.put(None)
+        extra = [sampler_task] if sampler_task is not None else []
         await asyncio.gather(
-            *worker_tasks, progress_task, clock_task, return_exceptions=True
+            *worker_tasks, *extra, progress_task, clock_task, return_exceptions=True
         )
         if not watcher_task.done():
             watcher_task.cancel()
@@ -167,7 +192,7 @@ async def run_collector(
 async def _progress_loop(
     db: Database,
     client: RateLimitedClient,
-    queue: asyncio.Queue,
+    queue: WorkQueues,
     settings: Settings,
     state: NodeState,
     *,
@@ -192,7 +217,9 @@ async def _progress_loop(
             "req_per_s": round(rps, 2),
             "current_rate_limit": round(client.current_rate_limit, 2),
             "queue_len": queue.qsize(),
+            "sample_queue_len": queue.sample_qsize(),
             "sections_done": counts["sections_done"],
+            "samples_saved": counts["samples_saved"],
             "revisions": counts["revisions"],
             "errors_5m": client.errors_in_last(300.0),
             "last_success_utc": client.last_success_utc,

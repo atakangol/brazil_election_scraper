@@ -59,6 +59,8 @@ Tek adresle, saniyede 60 istekte bu kuyruk birkaç saat sürer. Sonuçlar gece b
 
 Sharding bu sınırı makine ekleyerek aşar. Her makinenin **kendi internet adresi** vardır, bu yüzden her birinin kendi 60 istek hakkı vardır. Üç makine, kabaca üç kat hız demektir. Her biri TSE’ye karşı yine nazik kalır; hız, kuralları delen tek bir bağlantıdan değil, işin paylaşılmasından gelir.
 
+Bir makinenin kendi kuyruğu boşaldığında o hız çöpe gitmez. Program, kendi grubunun dışında kalan hazır sandıklardan rastgele seçip indirir. Kendi grubu her zaman öndedir. Sabah birleştirmede aynı sandığın en erken görülen kopyası kalır.
+
 Pratikte şu yüzden de gerekir:
 
 - **Gecikme.** Sonuçlar geldikçe indirilir. Kuyruk şişmez, “fark ettik” ile “indirdik” birbirine yakın kalır.
@@ -75,6 +77,6 @@ Proje, Brezilya 2026 cumhurbaşkanlığı seçiminin iki turu için düşünüld
 
 Tek başına çalışabilen bir toplayıcıdır. Seçim gecesi birden fazla bilgisayara bölünebilir. Sabah parçalar birleştirilir. Çıktı, her sandık için oylar ve dört saat damgasıdır. Haberlerde görülen “ülke genelinde yüzde kaç” tablosu değildir. O tablolar TSE toplamları yeniledikçe değişir. Bu arşiv ise her sandığın kendi varış hikâyesini tutar: oy nereden, ne zaman, hangi sürümle geldi.
 
-Seçim gecesi beklenen yük kabaca bir milyon indirme ve onlarca gigabayt dosyadır. Rahat çalışmak için boşta en az 100 GB disk düşünülür.
+Seçim gecesi beklenen yük kabaca bir milyon indirme ve yaklaşık 10 GB dosyadır. Rahat çalışmak için boşta 30 GB disk yeter.
 
 Kısaca: program sandıkları bekler, geleni indirir, saatini yazar. Sharding, bu işi TSE’nin hız sınırına takılmadan birkaç bilgisayar arasında paylaştırmanın adıdır.

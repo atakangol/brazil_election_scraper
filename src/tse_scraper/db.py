@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
 
 import aiosqlite
+
+log = logging.getLogger(__name__)
 
 from tse_scraper.sharding import ShardFilter, format_shard_ids
 
@@ -57,6 +60,7 @@ CREATE TABLE IF NOT EXISTS ea18_hashes (
     ea18_source_url TEXT,
     ea18_downloaded_at TEXT,
     local_discovery_time TEXT,
+    role TEXT NOT NULL DEFAULT 'owned',
     PRIMARY KEY (uf, municipality_code, zone, section, bu_hash)
 );
 
@@ -76,7 +80,19 @@ CREATE TABLE IF NOT EXISTS bu_results (
     total_registered INTEGER,
     bu_path TEXT,
     parse_error TEXT,
+    role TEXT NOT NULL DEFAULT 'owned',
     PRIMARY KEY (uf, municipality_code, zone, section, bu_hash)
+);
+
+CREATE TABLE IF NOT EXISTS sample_done (
+    uf TEXT NOT NULL,
+    municipality_code TEXT NOT NULL,
+    zone TEXT NOT NULL,
+    section TEXT NOT NULL,
+    da TEXT NOT NULL,
+    ha TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    PRIMARY KEY (uf, municipality_code, zone, section, da, ha)
 );
 
 CREATE INDEX IF NOT EXISTS idx_section_seen_da
@@ -126,7 +142,9 @@ def _column_additions() -> dict[str, dict[str, str]]:
             "fetch_status": "INTEGER",
             "fetch_attempts": "INTEGER NOT NULL DEFAULT 0",
             "fetch_last_at": "TEXT",
-        }
+        },
+        "ea18_hashes": {"role": "TEXT NOT NULL DEFAULT 'owned'"},
+        "bu_results": {"role": "TEXT NOT NULL DEFAULT 'owned'"},
     }
     for table in NODE_ID_TABLES:
         out.setdefault(table, {})["node_id"] = "TEXT"
@@ -161,9 +179,14 @@ class Database:
                     )
 
     async def close(self) -> None:
-        if self._db:
-            await self._db.close()
-            self._db = None
+        if self._db is None:
+            return
+        try:
+            await self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except Exception:
+            log.warning("Could not fold the database log into %s", self.path, exc_info=True)
+        await self._db.close()
+        self._db = None
 
     @property
     def db(self) -> aiosqlite.Connection:
@@ -466,11 +489,12 @@ class Database:
                 uf, municipality_code, zone, section, bu_hash,
                 ea16_da, ea16_ha, dr, hr, hash_status, hash_index,
                 filenames_json, bu_filename, ea18_source_url,
-                ea18_downloaded_at, local_discovery_time, node_id
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ea18_downloaded_at, local_discovery_time, node_id, role
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uf, municipality_code, zone, section, bu_hash)
             DO UPDATE SET
                 node_id=excluded.node_id,
+                role=excluded.role,
                 ea16_da=excluded.ea16_da,
                 ea16_ha=excluded.ea16_ha,
                 dr=excluded.dr,
@@ -504,6 +528,7 @@ class Database:
                 row.get("ea18_downloaded_at"),
                 row.get("local_discovery_time"),
                 self.node_id,
+                row.get("role") or "owned",
             ),
         )
         await self.db.commit()
@@ -519,11 +544,12 @@ class Database:
                 tse_avail_time, tse_receipt_time,
                 local_discovery_time, local_download_time,
                 votes_json, votes_blank, votes_null, total_registered,
-                bu_path, parse_error, node_id
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                bu_path, parse_error, node_id, role
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uf, municipality_code, zone, section, bu_hash)
             DO UPDATE SET
                 node_id=excluded.node_id,
+                role=excluded.role,
                 tse_avail_time=excluded.tse_avail_time,
                 tse_receipt_time=excluded.tse_receipt_time,
                 local_download_time=excluded.local_download_time,
@@ -551,9 +577,46 @@ class Database:
                 row.get("bu_path"),
                 row.get("parse_error"),
                 self.node_id,
+                row.get("role") or "owned",
             ),
         )
         await self.db.commit()
+
+    async def mark_sample_done(
+        self,
+        uf: str,
+        muni: str,
+        zone: str,
+        section: str,
+        da: str,
+        ha: str,
+        outcome: str,
+    ) -> None:
+        """Remember a foreign da/ha so spare sampling does not fetch it again."""
+        await self.db.execute(
+            """
+            INSERT INTO sample_done(
+                uf, municipality_code, zone, section, da, ha, outcome
+            ) VALUES(?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(uf, municipality_code, zone, section, da, ha)
+            DO UPDATE SET outcome=excluded.outcome
+            """,
+            (uf.upper(), muni, zone, section, da, ha, outcome),
+        )
+        await self.db.commit()
+
+    async def load_sample_settled(self) -> list[tuple[str, str, str, str, str, str]]:
+        cur = await self.db.execute(
+            """
+            SELECT uf, municipality_code, zone, section, da, ha
+            FROM sample_done
+            """
+        )
+        rows = await cur.fetchall()
+        return [
+            (r["uf"], r["municipality_code"], r["zone"], r["section"], r["da"], r["ha"])
+            for r in rows
+        ]
 
     async def status_counts(self) -> dict[str, Any]:
         async def count(table: str) -> int:
@@ -585,7 +648,12 @@ class Database:
             ),
             "sections_done": await scalar(
                 "SELECT COUNT(*) FROM (SELECT DISTINCT uf, municipality_code, zone, section "
-                "FROM bu_results WHERE bu_path IS NOT NULL)"
+                "FROM bu_results WHERE bu_path IS NOT NULL "
+                "AND COALESCE(role, 'owned') = 'owned')"
+            ),
+            "samples_saved": await scalar(
+                "SELECT COUNT(*) FROM (SELECT DISTINCT uf, municipality_code, zone, section "
+                "FROM sample_done WHERE outcome = 'saved')"
             ),
             "revisions": await scalar(
                 "SELECT COUNT(*) FROM (SELECT 1 FROM ea18_hashes "

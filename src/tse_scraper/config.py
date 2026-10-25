@@ -58,10 +58,16 @@ class Settings:
     n_shards: int = 1
     node_id: str = "local"
     throttle_on_403: bool = True
+    sample_outside: bool = True
 
     @property
     def shard_filter(self) -> ShardFilter:
         return ShardFilter(ids=self.shard_ids, n=self.n_shards)
+
+    @property
+    def spare_sampling(self) -> bool:
+        """Fill unused rate with random ballots this node does not own."""
+        return self.sample_outside and len(self.shard_ids) < self.n_shards
 
     @property
     def db_path(self) -> Path:
@@ -115,6 +121,7 @@ class Settings:
         n_shards: int = 1,
         node_id: str = "local",
         throttle_on_403: bool = True,
+        sample_outside: bool = True,
     ) -> Settings:
         if round_num not in ROUND_PRESETS:
             raise ValueError(f"round must be 1 or 2, got {round_num}")
@@ -134,6 +141,7 @@ class Settings:
             n_shards=n_shards,
             node_id=node_id,
             throttle_on_403=throttle_on_403,
+            sample_outside=sample_outside,
         )
 
 
