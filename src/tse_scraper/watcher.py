@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -59,6 +60,28 @@ MAX_FETCH_ATTEMPTS = 8
 RETRY_AFTER_S = 300.0
 
 
+@dataclass
+class ListCheck:
+    """What one state-list read found for this shard."""
+
+    sections: int = 0
+    ready: int = 0
+    already_saved: int = 0
+    need_download: int = 0
+    enqueued: int = 0
+    list_changed: bool = False
+    ok: bool = True
+
+    def add(self, other: ListCheck) -> None:
+        self.sections += other.sections
+        self.ready += other.ready
+        self.already_saved += other.already_saved
+        self.need_download += other.need_download
+        self.enqueued += other.enqueued
+        self.list_changed = self.list_changed or other.list_changed
+        self.ok = self.ok and other.ok
+
+
 def _older_than(iso: str | None, seconds: float) -> bool:
     then = parse_iso(iso)
     if then is None:
@@ -87,23 +110,20 @@ class Ea16Watcher:
         self._stop.set()
 
     async def run(self) -> None:
-        log.info(
-            "EA16 watcher started ufs=%d interval=%ss",
-            len(self.settings.ufs),
-            self.settings.ea16_interval_s,
-        )
         while not self._stop.is_set():
             cycle_start = utc_now_iso()
-            enqueued = 0
+            log.info("Checking the list for shard %s", self.shard.spec)
+            total = ListCheck()
             for uf in self.settings.ufs:
                 if self._stop.is_set():
                     break
                 try:
-                    enqueued += await self._poll_uf(uf)
+                    total.add(await self._poll_uf(uf))
                 except Exception:
-                    log.exception("EA16 poll failed for %s", uf)
+                    total.ok = False
+                    log.exception("Could not check the state list for %s", uf)
             await self.db.set_meta("last_ea16_cycle_at", cycle_start)
-            log.info("EA16 cycle done enqueued=%d at %s", enqueued, cycle_start)
+            log.info("%s", _cycle_message(total))
             try:
                 await asyncio.wait_for(
                     self._stop.wait(), timeout=self.settings.ea16_interval_s
@@ -111,7 +131,7 @@ class Ea16Watcher:
             except asyncio.TimeoutError:
                 pass
 
-    async def _poll_uf(self, uf: str) -> int:
+    async def _poll_uf(self, uf: str) -> ListCheck:
         url = ea16_url(self.settings, uf)
         state = await self.db.get_ea16_state(uf)
         result = await self.client.get(
@@ -132,19 +152,27 @@ class Ea16Watcher:
             # Unchanged upstream, but we still reconcile from the cached copy
             # so failed / unfinished sections get re-queued.
             if not raw_path.is_file():
-                return 0
+                return ListCheck()
             payload = json.loads(raw_path.read_bytes().decode("utf-8"))
             return await self._reconcile(uf, payload, polled_at, changed_upstream=False)
 
         if result.status != 200 or result.content is None:
-            log.warning("EA16 %s status=%s", uf, result.status)
+            detail = f" — {result.error}" if result.error else ""
+            status = f"HTTP {result.status}" if result.status else "no response"
+            log.warning(
+                "Could not read the state list for %s: %s %s%s",
+                uf,
+                status,
+                url,
+                detail,
+            )
             await self.db.upsert_ea16_state(
                 uf,
                 etag=(state or {}).get("etag") if state else None,
                 last_modified=(state or {}).get("last_modified") if state else None,
                 polled_at=polled_at,
             )
-            return 0
+            return ListCheck(ok=False)
 
         raw_path.write_bytes(result.content)
         payload = json.loads(result.content.decode("utf-8"))
@@ -158,7 +186,7 @@ class Ea16Watcher:
 
     async def _reconcile(
         self, uf: str, payload: dict, polled_at: str, *, changed_upstream: bool
-    ) -> int:
+    ) -> ListCheck:
         """Compare EA16 against DB state in memory, bulk-write, and enqueue work."""
         uf_u = uf.upper()
         prev_state = await self.db.get_uf_section_state(uf_u)
@@ -166,7 +194,7 @@ class Ea16Watcher:
 
         rows: list[tuple] = []
         to_enqueue: list[SectionQueueItem] = []
-        total = ready = skipped = 0
+        total = ready = already_saved = need_download = skipped = 0
 
         for key, da, ha, principal in iter_sections_from_ea16(payload):
             key = SectionKey(uf_u, key.municipality_code, key.zone, key.section).padded()
@@ -178,6 +206,10 @@ class Ea16Watcher:
             is_ready = bool(da and ha)
             if is_ready:
                 ready += 1
+                if skey in completed:
+                    already_saved += 1
+                else:
+                    need_download += 1
 
             prev = prev_state.get(skey)
             changed = prev is None or prev.get("da") != da or prev.get("ha") != ha
@@ -217,23 +249,41 @@ class Ea16Watcher:
             self.inflight.add(item.key)
             await self.queue.put(item)
 
-        if self.shard.n > 1:
-            log.info(
-                "EA16 %s: sections=%d ready=%d done=%d enqueued=%d other_shards=%d",
+        if skipped and self.shard.n > 1:
+            log.debug(
+                "%s: %d sections belong to other shards",
                 uf_u,
-                total,
-                ready,
-                len(completed),
-                len(to_enqueue),
                 skipped,
             )
-        else:
-            log.info(
-                "EA16 %s: sections=%d ready=%d done=%d enqueued=%d",
-                uf_u,
-                total,
-                ready,
-                len(completed),
-                len(to_enqueue),
-            )
-        return len(to_enqueue)
+        return ListCheck(
+            sections=total,
+            ready=ready,
+            already_saved=already_saved,
+            need_download=need_download,
+            enqueued=len(to_enqueue),
+            list_changed=changed_upstream,
+        )
+
+
+def _cycle_message(total: ListCheck) -> str:
+    if not total.ok and total.sections == 0:
+        return "Could not read the list this minute."
+    head = "List updated." if total.list_changed else "List unchanged."
+    need = total.need_download
+    ready = total.ready
+    noun = "receipt" if need == 1 else "receipts"
+    if ready == 0:
+        return f"{head} 0 receipts need downloading. No section on this shard is ready yet."
+    if need == 0:
+        ready_noun = "section" if ready == 1 else "sections"
+        return (
+            f"{head} 0 receipts need downloading. "
+            f"All {ready:,} ready {ready_noun} on this shard are saved."
+        )
+    line = (
+        f"{head} {need:,} {noun} need downloading "
+        f"({total.already_saved:,} already saved of {ready:,} ready on this shard)."
+    )
+    if total.enqueued:
+        line += f" Added {total.enqueued:,} to the queue this minute."
+    return line

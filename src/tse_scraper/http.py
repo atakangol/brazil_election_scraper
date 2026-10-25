@@ -166,6 +166,7 @@ class FetchResult:
     # callers should retry on a later cycle without counting an attempt.
     transient: bool = False
     date_header: str | None = None
+    error: str | None = None
 
 
 class RateLimitedClient:
@@ -273,7 +274,6 @@ class RateLimitedClient:
                 )
 
         if resp is None:
-            log.debug("HTTP error after %d attempts %s: %s", MAX_ATTEMPTS, url, last_err)
             return FetchResult(
                 status=0,
                 url=url,
@@ -281,6 +281,7 @@ class RateLimitedClient:
                 etag=None,
                 last_modified=None,
                 transient=True,
+                error=last_err,
             )
 
         date_header = resp.headers.get("Date")
@@ -303,4 +304,5 @@ class RateLimitedClient:
             last_modified=resp.headers.get("Last-Modified"),
             transient=transient,
             date_header=date_header,
+            error=last_err if transient or resp.status_code not in (200, 304) else None,
         )

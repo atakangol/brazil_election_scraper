@@ -115,8 +115,6 @@ async def run_collector(
         DownloadWorker(i, settings, client, db, queue, inflight)
         for i in range(settings.workers)
     ]
-    log.info("Started %d download workers", settings.workers)
-
     stop_event = asyncio.Event()
 
     def _ask_stop() -> None:
@@ -176,7 +174,6 @@ async def _progress_loop(
     interval_s: float,
 ) -> None:
     last_reqs = client.requests_total
-    last_bu = None
     hb_path = status_path(settings.status_dir, settings.node_id)
     webhook = Webhook()
     while True:
@@ -188,22 +185,6 @@ async def _progress_loop(
         reqs = client.requests_total
         rps = (reqs - last_reqs) / interval_s
         last_reqs = reqs
-        bu = counts["bu_results"]
-        delta_bu = "" if last_bu is None else f" (+{bu - last_bu})"
-        last_bu = bu
-        log.info(
-            "progress: queue=%d bu_done=%d%s ea18=%d sections=%d http=%.1f req/s "
-            "limit=%.1f errors=%d",
-            queue.qsize(),
-            bu,
-            delta_bu,
-            counts["ea18_hashes"],
-            counts["sections_seen"],
-            rps,
-            client.current_rate_limit,
-            client.errors_total,
-        )
-
         status = {
             "node_id": state.node_id,
             "shards": state.shards,

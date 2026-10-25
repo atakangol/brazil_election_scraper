@@ -80,14 +80,8 @@ class DownloadWorker:
                     return
                 await self._process(item)
             except Exception:
-                log.exception(
-                    "Worker %d failed on %s-%s-%s-%s",
-                    self.worker_id,
-                    item.key.uf if item else "?",
-                    item.key.municipality_code if item else "?",
-                    item.key.zone if item else "?",
-                    item.key.section if item else "?",
-                )
+                label = _section_label(item.key) if item is not None else "?"
+                log.exception("Download failed for %s", label)
             finally:
                 if item is not None:
                     self.inflight.discard(item.key)
@@ -104,14 +98,14 @@ class DownloadWorker:
         )
         result = await self.client.get(url)
         downloaded_at = utc_now_iso()
+        label = _section_label(key)
         if result.transient:
-            log.debug(
-                "EA18 transient failure %s/%s/%s/%s status=%s (retry next EA16 cycle)",
-                key.uf,
-                key.municipality_code,
-                key.zone,
-                key.section,
-                result.status,
+            log.warning(
+                "Could not download the receipt for %s: %s %s%s. Will try again on the next list check.",
+                label,
+                _status_text(result.status),
+                result.url,
+                _error_suffix(result.error),
             )
             return
         await self.db.mark_fetch_attempt(
@@ -120,17 +114,20 @@ class DownloadWorker:
         if result.status != 200 or result.content is None:
             # 404 = not published (e.g. aggregated section); others are retried
             # by the watcher on a later cycle.
-            level = logging.DEBUG if result.status == 404 else logging.WARNING
-            log.log(
-                level,
-                "EA18 miss %s/%s/%s/%s status=%s (will retry later)" if result.status != 404
-                else "EA18 404 %s/%s/%s/%s status=%s",
-                key.uf,
-                key.municipality_code,
-                key.zone,
-                key.section,
-                result.status,
-            )
+            if result.status == 404:
+                log.warning(
+                    "Receipt was not published for %s: HTTP 404 %s",
+                    label,
+                    result.url,
+                )
+            else:
+                log.warning(
+                    "Could not download the receipt for %s: %s %s%s. Will try again on the next list check.",
+                    label,
+                    _status_text(result.status),
+                    result.url,
+                    _error_suffix(result.error),
+                )
             return
 
         ea18_path = (
@@ -147,12 +144,10 @@ class DownloadWorker:
         payload = json.loads(result.content.decode("utf-8"))
         hashes = payload.get("hashes") or []
         if not hashes:
-            log.info(
-                "EA18 empty hashes %s/%s/%s/%s",
-                key.uf,
-                key.municipality_code,
-                key.zone,
-                key.section,
+            log.warning(
+                "Receipt for %s has no file hash, so there is nothing to download. %s",
+                label,
+                url,
             )
             return
 
@@ -235,14 +230,27 @@ class DownloadWorker:
         )
         result = await self.client.get(url)
         local_download_time = utc_now_iso()
+        label = _section_label(key)
         if result.transient:
-            log.debug("BU transient failure %s status=%s (retry next EA16 cycle)", url, result.status)
+            log.warning(
+                "Could not download the ballot for %s: %s %s%s. Will try again on the next list check.",
+                label,
+                _status_text(result.status),
+                result.url,
+                _error_suffix(result.error),
+            )
             await self.db.release_fetch_attempt(
                 key.uf, key.municipality_code, key.zone, key.section
             )
             return
         if result.status != 200 or result.content is None:
-            log.warning("BU miss %s status=%s", url, result.status)
+            log.warning(
+                "Could not download the ballot for %s: %s %s%s",
+                label,
+                _status_text(result.status),
+                result.url,
+                _error_suffix(result.error),
+            )
             await self.db.upsert_bu_result(
                 {
                     "uf": key.uf,
@@ -296,13 +304,11 @@ class DownloadWorker:
         except Exception as exc:
             parse_error = str(exc)
             log.warning(
-                "BU parse failed %s/%s/%s/%s hash=%s: %s",
-                key.uf,
-                key.municipality_code,
-                key.zone,
-                key.section,
-                bu_hash[:12],
+                "Downloaded the ballot for %s but could not read the votes (hash %s): %s",
+                label,
+                bu_hash,
                 exc,
+                exc_info=True,
             )
 
         await self.db.upsert_bu_result(
@@ -326,6 +332,20 @@ class DownloadWorker:
                 "parse_error": parse_error,
             }
         )
+        if parse_error is None:
+            log.info("Downloaded %s", label)
+
+
+def _section_label(key) -> str:
+    return f"{key.uf} {key.municipality_code}-{key.zone}-{key.section}"
+
+
+def _status_text(status: int) -> str:
+    return f"HTTP {status}" if status else "no response"
+
+
+def _error_suffix(error: str | None) -> str:
+    return f" — {error}" if error else ""
 
 
 def _guess_tp(name: str) -> str:
