@@ -30,7 +30,8 @@ class PackTest(_TmpDirCase):
         dest = zip_data_dir(data, emit=lines.append)
 
         self.assertEqual(dest, self.tmp / "data_r2_shard0of3.zip")
-        self.assertTrue(any("Zip ready:" in line for line in lines))
+        ready = [line for line in lines if line.startswith("Zip ready:")]
+        self.assertEqual(ready, [f"Zip ready: {dest.resolve()} ({dest.stat().st_size / 1024**3:.1f} GB)"])
         with zipfile.ZipFile(dest) as archive:
             names = set(archive.namelist())
             self.assertIn("data_r2_shard0of3/archive.sqlite3", names)

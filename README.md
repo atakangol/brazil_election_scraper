@@ -113,7 +113,13 @@ python -m tse_scraper merge merged.sqlite data_r2_shard0of3 data_r2_shard1of3 da
   and adds +2 req/s per clean 30 s. Sections that still fail after 5 attempts are
   retried on the next EA16 cycle. If TSE turns out to send 403 for missing files,
   restart with `--no-throttle-403`.
-- While this node's own queue is empty, spare capacity downloads randomly chosen
+- Saved sections are checked again for a new hash once this node's own queue
+  is caught up (`Revision pass:`). That is one request per saved section,
+  about 30 minutes after it was last fetched, and it waits while new receipts
+  are still queued. A new hash is downloaded and kept. An unchanged hash is
+  not downloaded again. At 60 req/s a full pass of every section takes about
+  two and a half hours, and it yields to new arrivals.
+- While this node's own queue and revision pass are both idle, spare capacity downloads randomly chosen
   ready ballots from the other shards (`Downloaded sample …`). Owned sections always
   go first. The same IP rate limit applies, so a throttle still slows the whole node.
   Sampled ballots stay in this node's archive; `merge` keeps the earliest copy.

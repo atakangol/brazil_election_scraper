@@ -398,6 +398,23 @@ class Database:
         )
         await self.db.commit()
 
+    async def note_recheck(
+        self, uf: str, muni: str, zone: str, section: str, at: str
+    ) -> None:
+        """Remember when a saved section was looked at again.
+
+        Does not spend the attempt budget. That budget is only for sections
+        that have never produced a ballot file.
+        """
+        await self.db.execute(
+            """
+            UPDATE section_seen SET fetch_last_at=?
+            WHERE uf=? AND municipality_code=? AND zone=? AND section=?
+            """,
+            (at, uf.upper(), muni, zone, section),
+        )
+        await self.db.commit()
+
     async def release_fetch_attempt(
         self, uf: str, muni: str, zone: str, section: str
     ) -> None:

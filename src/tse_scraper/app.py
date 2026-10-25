@@ -217,6 +217,7 @@ async def _progress_loop(
             "req_per_s": round(rps, 2),
             "current_rate_limit": round(client.current_rate_limit, 2),
             "queue_len": queue.qsize(),
+            "recheck_queue_len": queue.recheck_qsize(),
             "sample_queue_len": queue.sample_qsize(),
             "sections_done": counts["sections_done"],
             "samples_saved": counts["samples_saved"],

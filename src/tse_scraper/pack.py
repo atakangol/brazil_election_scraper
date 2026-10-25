@@ -11,6 +11,7 @@ import glob
 import os
 import shutil
 import sqlite3
+import sys
 import time
 import zipfile
 from pathlib import Path
@@ -81,7 +82,9 @@ def zip_data_dir(data_dir: Path, *, emit=print) -> Path:
         partial.unlink(missing_ok=True)
         raise
 
-    emit(f"Zip ready: {dest} ({dest.stat().st_size / 1024**3:.1f} GB)")
+    full = dest.resolve()
+    emit(f"Zip ready: {full} ({full.stat().st_size / 1024**3:.1f} GB)")
+    sys.stdout.flush()
     return dest
 
 

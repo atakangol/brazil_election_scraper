@@ -192,11 +192,20 @@ class SpareSampler:
             "Spare sampling on: random ballots outside this shard while its queue is empty"
         )
         while not self._stop.is_set():
-            if self.queues.owned_qsize() > 0 or self.queues.sample_qsize() >= self.depth:
+            if (
+                self.queues.owned_qsize() > 0
+                or self.queues.recheck_qsize() > 0
+                or self.queues.sample_qsize() >= self.depth
+            ):
                 await self._pause(0.05)
                 continue
             item = self.pool.draw(self.inflight)
-            if item is None or self._stop.is_set() or self.queues.owned_qsize() > 0:
+            if (
+                item is None
+                or self._stop.is_set()
+                or self.queues.owned_qsize() > 0
+                or self.queues.recheck_qsize() > 0
+            ):
                 await self._pause(0.5 if item is None else 0.05)
                 continue
             self.inflight.add(item.key)

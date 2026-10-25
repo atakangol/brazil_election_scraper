@@ -93,6 +93,16 @@ class DownloadWorker:
 
     async def _process(self, item: SectionQueueItem) -> None:
         key = item.key.padded()
+        if item.recheck:
+            # Stamp before the request. A failure still waits out the cooldown,
+            # and the attempt counter is left untouched.
+            await self.db.note_recheck(
+                key.uf,
+                key.municipality_code,
+                key.zone,
+                key.section,
+                utc_now_iso(),
+            )
         url = ea18_url(
             self.settings,
             key.uf,
@@ -105,15 +115,16 @@ class DownloadWorker:
         label = _section_label(key)
         if result.transient:
             log.warning(
-                "Could not download the receipt for %s: %s %s%s. Will try again on the next list check.",
+                "Could not download the receipt for %s: %s %s%s. %s",
                 label,
                 _status_text(result.status),
                 result.url,
                 _error_suffix(result.error),
+                _retry_clause(item),
             )
             await self._finish_sample(item, cooldown_s=120)
             return
-        if not item.sampled:
+        if not item.sampled and not item.recheck:
             await self.db.mark_fetch_attempt(
                 key.uf, key.municipality_code, key.zone, key.section, result.status, downloaded_at
             )
@@ -129,11 +140,12 @@ class DownloadWorker:
                 await self._finish_sample(item, outcome="missing")
             else:
                 log.warning(
-                    "Could not download the receipt for %s: %s %s%s. Will try again on the next list check.",
+                    "Could not download the receipt for %s: %s %s%s. %s",
                     label,
                     _status_text(result.status),
                     result.url,
                     _error_suffix(result.error),
+                    _retry_clause(item),
                 )
                 await self._finish_sample(item, cooldown_s=300)
             return
@@ -261,13 +273,14 @@ class DownloadWorker:
         label = _section_label(key)
         if result.transient:
             log.warning(
-                "Could not download the ballot for %s: %s %s%s. Will try again on the next list check.",
+                "Could not download the ballot for %s: %s %s%s. %s",
                 label,
                 _status_text(result.status),
                 result.url,
                 _error_suffix(result.error),
+                _retry_clause(item),
             )
-            if not item.sampled:
+            if not item.sampled and not item.recheck:
                 await self.db.release_fetch_attempt(
                     key.uf, key.municipality_code, key.zone, key.section
                 )
@@ -364,8 +377,11 @@ class DownloadWorker:
             }
         )
         if parse_error is None:
-            kind = "sample " if item.sampled else ""
-            log.info("Downloaded %s%s", kind, label)
+            if item.recheck:
+                log.info("New hash for %s", label)
+            else:
+                kind = "sample " if item.sampled else ""
+                log.info("Downloaded %s%s", kind, label)
         return "saved"
 
     async def _finish_sample(
@@ -407,6 +423,12 @@ def _status_text(status: int) -> str:
 
 def _error_suffix(error: str | None) -> str:
     return f" — {error}" if error else ""
+
+
+def _retry_clause(item: SectionQueueItem) -> str:
+    if item.recheck:
+        return "It will be looked at again later."
+    return "Will try again on the next list check."
 
 
 def _guess_tp(name: str) -> str:

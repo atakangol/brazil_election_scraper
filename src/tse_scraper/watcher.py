@@ -60,6 +60,10 @@ def iter_sections_from_ea16(payload: dict) -> list[tuple[SectionKey, str | None,
 
 MAX_FETCH_ATTEMPTS = 8
 RETRY_AFTER_S = 300.0
+# A saved section is looked at again after this, and only while the queue of
+# new receipts is shallow. One request per section; a full national pass at
+# 60 req/s is about two and a half hours.
+RECHECK_AFTER_S = 30 * 60
 
 
 @dataclass
@@ -93,6 +97,14 @@ def _older_than(iso: str | None, seconds: float) -> bool:
     return (datetime.now(timezone.utc) - then).total_seconds() >= seconds
 
 
+def _recheck_sort_key(iso: str | None) -> str:
+    """Oldest first. A section that has never been fetched sorts first."""
+    then = parse_iso(iso)
+    if then is None:
+        return ""
+    return then.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")
+
+
 class Ea16Watcher:
     def __init__(
         self,
@@ -111,6 +123,8 @@ class Ea16Watcher:
         self.sample_pool = sample_pool
         self.shard: ShardFilter = settings.shard_filter
         self._stop = asyncio.Event()
+        # (sort key, item) for saved sections due another look this cycle.
+        self._recheck_due: list[tuple[str, SectionQueueItem]] = []
 
     def stop(self) -> None:
         self._stop.set()
@@ -118,6 +132,7 @@ class Ea16Watcher:
     async def run(self) -> None:
         while not self._stop.is_set():
             cycle_start = utc_now_iso()
+            self._recheck_due = []
             log.info("Checking the list for shard %s", self.shard.spec)
             total = ListCheck()
             for uf in self.settings.ufs:
@@ -139,6 +154,10 @@ class Ea16Watcher:
                     f"{ready:,}",
                     f"{taken:,}",
                 )
+            if not self._stop.is_set():
+                await self._fill_recheck_pass()
+            else:
+                self._recheck_due.clear()
             try:
                 await asyncio.wait_for(
                     self._stop.wait(), timeout=self.settings.ea16_interval_s
@@ -247,13 +266,32 @@ class Ea16Watcher:
                     (uf_u, *skey, da, ha, principal, polled_at, bool(changed and prev is not None))
                 )
 
-            if not is_ready or key in self.inflight:
+            # A download already in flight is left alone, unless da/ha just
+            # changed: that is TSE's retransmission signal and must not wait
+            # behind a revision-pass item sitting in inflight.
+            if not is_ready or (key in self.inflight and not changed):
                 continue
 
             if changed:
                 enqueue = True  # new section or new da/ha (possible retransmission)
             elif skey in completed:
                 enqueue = False
+                last = (prev or {}).get("fetch_last_at")
+                last_s = last if isinstance(last, str) else None
+                if _older_than(last_s, RECHECK_AFTER_S):
+                    self._recheck_due.append(
+                        (
+                            _recheck_sort_key(last_s),
+                            SectionQueueItem(
+                                key=key,
+                                tse_avail_da=da,
+                                tse_avail_ha=ha,
+                                local_discovery_time=polled_at,
+                                principal_section=principal,
+                                recheck=True,
+                            ),
+                        )
+                    )
             else:
                 attempts = int((prev or {}).get("fetch_attempts") or 0)
                 enqueue = attempts < MAX_FETCH_ATTEMPTS and _older_than(
@@ -294,6 +332,49 @@ class Ea16Watcher:
             enqueued=len(to_enqueue),
             list_changed=changed_upstream,
         )
+
+    def _recheck_batch(self) -> int:
+        """About one cycle of requests, so a pass walks forward without a huge queue."""
+        rate = self.settings.effective_rps
+        client = self.client
+        if client is not None:
+            rate = min(rate, float(client.current_rate_limit))
+        return max(self.settings.workers, int(rate * self.settings.ea16_interval_s))
+
+    async def _fill_recheck_pass(self) -> int:
+        """Queue the oldest saved sections for another EA18 look.
+
+        New receipts stay on the owned lane and are always taken first. This
+        lane only fills while that backlog is shallow. The 8-attempt budget
+        is not used here; the worker just records the time of the look.
+        """
+        due = self._recheck_due
+        self._recheck_due = []
+        queue = self.queue
+        if not due or not isinstance(queue, WorkQueues):
+            return 0
+        if queue.owned_qsize() > self.settings.workers:
+            log.info(
+                "Revision pass waiting: %s saved sections are due, "
+                "but %s receipts are still queued.",
+                f"{len(due):,}",
+                f"{queue.owned_qsize():,}",
+            )
+            return 0
+        room = self._recheck_batch() - queue.recheck_qsize()
+        if room <= 0:
+            return 0
+        due.sort(key=lambda pair: pair[0])
+        chosen = due[:room]
+        for _, item in chosen:
+            self.inflight.add(item.key)
+            queue.put_recheck_nowait(item)
+        log.info(
+            "Revision pass: checking %s saved sections for a new file. %s more are due.",
+            f"{len(chosen):,}",
+            f"{len(due) - len(chosen):,}",
+        )
+        return len(chosen)
 
 
 def _pct(part: int, whole: int) -> str:

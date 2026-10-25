@@ -144,6 +144,25 @@ class WorkQueueTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(source, SAMPLE)
         self.assertTrue(second is not None and second.sampled)
 
+    async def test_revision_pass_runs_before_samples(self):
+        queues = WorkQueues()
+        sample = SectionQueueItem(_section(1).key, DA, HA, POLLED, sampled=True)
+        recheck = SectionQueueItem(_section(2).key, DA, HA, POLLED, recheck=True)
+        owned = SectionQueueItem(
+            SectionKey("SP", "71072", "0001", "0123"), DA, HA, POLLED
+        )
+        queues.put_sample_nowait(sample)
+        queues.put_recheck_nowait(recheck)
+        await queues.put(owned)
+
+        order = []
+        for _ in range(3):
+            _item, source = await queues.get()
+            queues.task_done(source)
+            order.append(source)
+        self.assertEqual(order, ["owned", "recheck", "sample"])
+        await queues.join()
+
 
 class SpareSamplerTest(unittest.IsolatedAsyncioTestCase):
     async def test_samples_only_while_owned_queue_is_empty(self):
@@ -176,6 +195,33 @@ class SpareSamplerTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(queued.key, foreign.key)
             self.assertTrue(queued.sampled)
             self.assertEqual(queued.local_discovery_time, POLLED)
+        finally:
+            sampler.stop()
+            await task
+
+    async def test_samples_wait_while_a_revision_pass_is_queued(self):
+        pool = SamplePool(random.Random(1))
+        foreign = _section(9)
+        pool.replace_uf("AC", [foreign])
+        queues = WorkQueues()
+        inflight: set[SectionKey] = set()
+        queues.put_recheck_nowait(
+            SectionQueueItem(_section(2).key, DA, HA, POLLED, recheck=True)
+        )
+        sampler = SpareSampler(pool, queues, inflight, depth=4)
+        task = asyncio.create_task(sampler.run())
+        try:
+            await asyncio.sleep(0.15)
+            self.assertEqual(queues.sample_qsize(), 0)
+            _item, source = await queues.get()
+            queues.task_done(source)
+            self.assertEqual(source, "recheck")
+
+            async def filled() -> None:
+                while queues.sample_qsize() == 0:
+                    await asyncio.sleep(0.01)
+
+            await asyncio.wait_for(filled(), 1.0)
         finally:
             sampler.stop()
             await task

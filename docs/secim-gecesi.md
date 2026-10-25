@@ -114,9 +114,7 @@ Tek kişi, tek hat:
 python -m tse_scraper run
 ```
 
-Pencere açık kalır. Kapatmak indirmeyi durdurur.
-
-`Ctrl+C` ile durunca program klasörün yanına bir zip yazar. Örnek: `data_r2_shard0of3.zip`. İçinde veritabanı ve inen dosyalar vardır. İkinci kez `Ctrl+C` zip’i atlar; klasör yerinde kalır. Hemen aynı bilgisayarda devam edecekseniz ikinci `Ctrl+C` yeter. Bir sonraki açılışta komutun sonuna `--no-zip` eklerseniz durunca zip yazılmaz.
+Pencere açık kalır. Durdurmak ve yeniden açmak bir sonraki bölümdedir. Pencereyi çarpıdan kapatmayın.
 
 Açılışta şuna benzer bir kutu görürsünüz:
 
@@ -140,59 +138,93 @@ Saat 23:00’ten önce “no section is ready yet” görmek doğrudur. Sonuçla
 0 receipts need downloading. All ... ready sections on this shard are saved.
 ```
 
+Kayıtlı sandıklar da arada bir yeniden yoklanır. TSE saati değiştirmeden yeni bir sonuç koyduysa o iner. Kuyruk doluyken bu bakış bekler. `Revision pass:` satırı onu anlatır. Aynı dosya ikinci kez inmez.
+
 `WARNING` ile başlayan satır bir hatadır. Adres ve sebep orada yazar. Bir iki tane olursa program sonra tekrar dener. Dakikalarca sürerse metni gruba yapıştırın.
 
 ---
 
-## 5. Program durursa
+## 5. Durdurmak ve yeniden açmak
 
-Aynı bilgisayarda **aynı komutu** tekrar çalıştırın. Aynı numara, aynı klasör. İnen sandıkları baştan indirmaz. Zip sürüyorsa ikinci `Ctrl+C` onu keser; bitmesini beklemeyin.
+Programı `Ctrl+C` ile durdurun. Pencereyi çarpıdan kapatmayın.
+
+Durunca program, klasörün yanına **tek bir zip** yazmaya başlar. Bu dosya o bilgisayarın bütün arşividir. Bitince son satırda tam yolunu yazar:
+
+```text
+Zip ready: C:\...\data_r2_shard0of3.zip (4.2 GB)
+```
+
+O satırdaki yolu kopyalayın. Gönderilecek dosya budur.
+
+Zip bitmeden, program hâlâ açıkken klasörü elle sıkıştırmayın. O zip son dakikaları kaçırabilir.
+
+İkinci `Ctrl+C` zip’i keser. Klasör yerinde kalır.
+
+Üç durum vardır. Karıştırmayın.
+
+### Aynı bilgisayarda hemen devam
+
+Zip’i beklemeyin. İnen sandıklar klasördedir.
+
+1. `Ctrl+C`
+2. Zip başladıysa bir kez daha `Ctrl+C`
+3. **Aynı komutu** tekrar çalıştırın. Aynı numara, aynı klasör. İnen sandıklar baştan inmez.
+
+Bir sonraki duruşta zip yazmasın derseniz komutun sonuna `--no-zip` ekleyin:
+
+```bat
+python -m tse_scraper run --shard 0/3 --node-id Adiniz --no-zip
+```
 
 Numarayı veya klasörü değiştirmeyin. Program eski numarayı hatırlar ve uyuşmazsa açılmaz.
 
-Bilgisayar hiç açılmıyorsa yedek makine o kişinin numarasını devralır:
+### Bilgisayar açılmıyor
 
-1. Bozulan bilgisayarın klasörünün **tamamını** kopyalayın. `archive.sqlite3` yetmez. Yanındaki `archive.sqlite3-wal` ve `archive.sqlite3-shm` dosyaları da gelsin. Son dakikalar o dosyalarda kalabilir.
-2. Kopyayı yedek bilgisayara, örneğin `C_copy` diye bir klasöre koyun.
-3. Yedek bilgisayarda, kapanan kişinin numarasıyla şunu çalıştırın. Örnek üçüncü kişiyse `2/3`:
+Ekranda `Zip ready:` göründüyse yalnız o zip’i yedek bilgisayara gönderin.
+
+Zip yoksa klasörün tamamını kopyalayın. `archive.sqlite3` yetmez. Yanındaki `archive.sqlite3-wal` ve `archive.sqlite3-shm` de gelsin. Son dakikalar orada kalabilir. Kopyayı yedek bilgisayarda `C_copy` gibi bir klasöre koyun.
+
+Yedek bilgisayarda, kapanan kişinin numarasıyla açın. Örnek üçüncü kişiyse `2/3`:
 
 ```bat
 python -m tse_scraper run --shard 2/3 --node-id Yedek --seed-from C_copy
 ```
 
-Program yine nereye ineceğini sorar. Kopyaladığınız `C_copy` klasörünü yazmayın. Yeni bir klasör adı verin.
+Program yeni bir kayıt klasörü sorar. `C_copy` yazmayın. Başka bir ad verin.
 
-Diğer kişiler kendi numaralarında çalışmaya devam eder. Onlara yeni numara vermeyin.
+Diğer kişiler kendi numaralarında kalır. Onlara yeni numara vermeyin.
 
----
+### Herkesi durdurup tek bilgisayarda bitirmek
 
-## 6. Yoğunluk bitince tek bilgisayar
+Sandıkların çoğu inince ve tek hat kalanı yetiştirecek hale gelince herkes kendi penceresinde **bir kez** `Ctrl+C` yapar. Zip’in bitmesini bekleyin. Son satırdaki tam yolu gruba atın.
 
-Sandıkların çoğu inince ve tek hat kalanı yetiştirecek hale gelince diğer pencereleri kapatın. Kalan indirme tek bilgisayarda sürer.
+Zip kesildiyse, program durduktan sonra aynı klasörde şunu çalıştırın. O da bitince tam yolu yazar:
 
-1. Her pencerede `Ctrl+C` yapın. Program klasörün yanına **tek bir zip** yazar. Gönderilecek dosya budur. Örnek: `data_r2_shard0of3.zip`. İkinci `Ctrl+C` zip’i keser. Yazılmadıysa: `python -m tse_scraper zip data_r2_shard0of3`
-2. Her makineden o tek zip’i, işi bitirecek bilgisayara kopyalayın. Klasörün içindeki binlerce dosyayı ayrı ayrı göndermeyin.
-3. O bilgisayarda, proje klasöründe, zip’lerin adını yazın:
+```bat
+python -m tse_scraper zip data_r2_shard0of3
+```
+
+Her kişiden yalnız o tek zip gelir. Klasörün içindeki dosyaları tek tek göndermeyin.
+
+İşi bitirecek bilgisayarda, proje klasöründe:
 
 ```bat
 python -m tse_scraper catchup data_r2_shard0of3.zip data_r2_shard1of3.zip data_r2_shard2of3.zip
 ```
 
-Program her zip’i yanındaki klasöre kendisi açar. İki grup varsa üçüncü adı silin. Zip adları sizde farklıysa onları yazın.
+İki grup varsa üçüncü adı silin. Zip adları sizde farklıysa onları yazın. Program her zip’i yanındaki klasöre açar, kayıtlı sandıkları atlar, yalnız eksiği indirir. Yeni dosyalar `data_r2_catchup` klasörüne iner.
 
-Program önce klasörlerde kayıtlı sandıkları okur ve kaçı kaldığını yazar. Sonra yalnız eksik olanları indirir. Yeni dosyalar `data_r2_catchup` klasörüne iner. Eski klasörleri silmeyin; inmiş sandıkların dosyaları orada durur.
-
-İndirmeden yalnız sayıyı görmek için:
+Kaç sandık kaldığını indirmenin başında görmek için:
 
 ```bat
-python -m tse_scraper catchup data_r2_shard0of3 data_r2_shard1of3 data_r2_shard2of3 --prepare-only -y
+python -m tse_scraper catchup data_r2_shard0of3.zip data_r2_shard1of3.zip data_r2_shard2of3.zip --prepare-only -y
 ```
 
-Pencere açık kalır. Dakika özeti bütün hazır sandıkların kayıtlı olduğunu söyleyince `Ctrl+C` yeter. TSE sonradan bir sandığı yeniden açarsa program onu da indirir; bu yüzden özet sakinleşene kadar açık bırakın.
+Pencere açık kalır. Dakika özeti bütün hazır sandıkların kayıtlı olduğunu söyleyince bir kez `Ctrl+C` yapın ve zip’in bitmesini bekleyin. TSE sonradan bir sandığı yeniden açarsa program onu da indirir; özet sakinleşene kadar açık bırakın.
 
 ---
 
-## 7. Ertesi sabah
+## 6. Ertesi sabah
 
 Üç klasörü tek bilgisayarda yan yana koyun. Yoğunluktan sonra tek bilgisayarla devam ettiyseniz `data_r2_catchup` klasörünü de ekleyin:
 

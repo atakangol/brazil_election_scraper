@@ -30,6 +30,8 @@ class SectionQueueItem:
     local_discovery_time: str  # ISO UTC
     principal_section: str | None = None
     sampled: bool = False
+    # Saved section, queued to see whether TSE published a new hash.
+    recheck: bool = False
 
 
 @dataclass(slots=True)
