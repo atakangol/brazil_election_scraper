@@ -6,13 +6,16 @@ import argparse
 import asyncio
 import logging
 import shutil
+import socket
 import sys
 from pathlib import Path
 
 from tse_scraper import __version__
-from tse_scraper.app import run_collector
+from tse_scraper.app import StartupError, run_collector
 from tse_scraper.config import Settings, parse_uf_list
 from tse_scraper.db import Database
+from tse_scraper.merge import merge_databases, resolve_db_inputs
+from tse_scraper.sharding import parse_shard_spec, shard_label
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,7 +37,43 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--pleito", type=int, default=None, help="Override pleito code")
     run.add_argument("--election", type=int, default=None, help="Override election code")
     run.add_argument("--cycle", type=str, default=None, help="Override cycle (ele2026)")
-    run.add_argument("--max-rps", type=float, default=60.0, help="Target requests/sec")
+    run.add_argument(
+        "--rate",
+        "--max-rps",
+        dest="max_rps",
+        type=float,
+        default=60.0,
+        help="Starting/target requests/sec for this node (adaptive; hard cap 98)",
+    )
+    run.add_argument(
+        "--shard",
+        type=str,
+        default="0/1",
+        help="Shards owned by this node, e.g. 1/3 or 0,2/3 (default 0/1 = everything)",
+    )
+    run.add_argument(
+        "--node-id",
+        type=str,
+        default=None,
+        help="Node identifier stored on rows and status file (default: hostname)",
+    )
+    run.add_argument(
+        "--seed-from",
+        nargs="+",
+        default=None,
+        metavar="SQLITE",
+        help="Other node DB(s) (file or data dir) to import done hashes from for owned shards",
+    )
+    run.add_argument(
+        "--force",
+        action="store_true",
+        help="Run even if shard/node flags differ from those stored in the DB",
+    )
+    run.add_argument(
+        "--no-throttle-403",
+        action="store_true",
+        help="Treat HTTP 403 as a plain miss instead of a rate-limit signal",
+    )
     run.add_argument(
         "--ea16-interval",
         type=float,
@@ -54,7 +93,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "Directory for SQLite + raw archives. "
-            "If omitted you will be asked (default: data_r<round>)"
+            "If omitted you will be asked (default: data_r<round>, or "
+            "data_r<round>_shard<ids>of<N> when --shard N > 1)"
         ),
     )
     run.add_argument(
@@ -89,6 +129,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=2,
         help="Round whose default data dir to inspect",
     )
+
+    merge = sub.add_parser(
+        "merge", help="Merge node databases into one deduplicated SQLite file"
+    )
+    merge.add_argument("out", type=Path, help="Output SQLite path (must not exist)")
+    merge.add_argument(
+        "inputs",
+        nargs="+",
+        help="Input DB files or data dirs (globs are expanded, also on PowerShell)",
+    )
     return p
 
 
@@ -113,13 +163,31 @@ def main(argv: list[str] | None = None) -> int:
         data_dir = args.data_dir or Path(f"data_r{args.round}")
         return asyncio.run(_cmd_status(data_dir))
 
+    if args.command == "merge":
+        try:
+            inputs = resolve_db_inputs(args.inputs)
+            merge_databases(args.out, inputs)
+        except (FileNotFoundError, FileExistsError, ValueError) as exc:
+            print(f"merge failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
+
     if args.command == "run":
         _setup_logging(args.verbose)
         try:
             ufs = parse_uf_list(args.uf)
-        except ValueError as exc:
+            shard_ids, n_shards = parse_shard_spec(args.shard)
+            seed_paths = resolve_db_inputs(args.seed_from) if args.seed_from else []
+        except (ValueError, FileNotFoundError) as exc:
             parser.error(str(exc))
-        data_dir = _choose_data_dir(args.data_dir, args.round, assume_yes=args.yes)
+        node_id = (args.node_id or socket.gethostname() or "node").strip()
+        if n_shards == 1:
+            default_dir = Path(f"data_r{args.round}")
+        else:
+            default_dir = Path(f"data_r{args.round}_shard{shard_label(shard_ids, n_shards)}")
+        data_dir = _choose_data_dir(
+            args.data_dir, default_dir, assume_yes=args.yes
+        )
         if data_dir is None:
             return 1
         settings = Settings.for_round(
@@ -132,11 +200,23 @@ def main(argv: list[str] | None = None) -> int:
             pleito=args.pleito,
             election=args.election,
             cycle=args.cycle,
+            shard_ids=shard_ids,
+            n_shards=n_shards,
+            node_id=node_id,
+            throttle_on_403=not args.no_throttle_403,
         )
         try:
             asyncio.run(
-                run_collector(settings, refresh_ele_c=not args.no_ele_c)
+                run_collector(
+                    settings,
+                    refresh_ele_c=not args.no_ele_c,
+                    seed_from=seed_paths,
+                    force=args.force,
+                )
             )
+        except StartupError as exc:
+            logging.getLogger(__name__).error("%s", exc)
+            return 2
         except KeyboardInterrupt:
             logging.getLogger(__name__).info("Interrupted")
             return 130
@@ -181,10 +261,9 @@ def _try_prepare_dir(path: Path) -> str | None:
 
 
 def _choose_data_dir(
-    given: Path | None, round_num: int, *, assume_yes: bool
+    given: Path | None, default: Path, *, assume_yes: bool
 ) -> Path | None:
     """Return a usable data dir, prompting interactively when not provided."""
-    default = Path(f"data_r{round_num}")
     interactive = given is None and not assume_yes and sys.stdin.isatty()
 
     if interactive:
@@ -237,6 +316,12 @@ async def _cmd_status(data_dir: Path) -> int:
         print(f"database: {db_path}")
         if cfg:
             print(f"config:   {cfg}")
+        n_shards = await db.get_meta("n_shards")
+        if n_shards:
+            print(
+                f"shards:   {await db.get_meta('shard_ids')}/{n_shards} "
+                f"node={await db.get_meta('node_id')}"
+            )
         for k, v in counts.items():
             print(f"{k}: {v}")
     finally:
