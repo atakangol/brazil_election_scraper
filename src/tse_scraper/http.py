@@ -171,6 +171,7 @@ class RateLimitedClient:
         user_agent: str,
         timeout: float = 30.0,
         throttle_on_403: bool = True,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.limiter = AdaptiveLimiter(rate)
         self._client = httpx.AsyncClient(
@@ -178,6 +179,7 @@ class RateLimitedClient:
             timeout=httpx.Timeout(timeout),
             follow_redirects=True,
             http2=False,
+            transport=transport,
         )
         self.throttle_statuses = frozenset({429, 503} | ({403} if throttle_on_403 else set()))
         self.requests_total = 0
