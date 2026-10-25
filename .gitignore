@@ -10,6 +10,7 @@ data_*/
 *.sqlite3
 *.sqlite
 status/
+*.log
 .DS_Store
 .pytest_cache/
 .mypy_cache/

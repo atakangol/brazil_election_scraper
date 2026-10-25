@@ -69,11 +69,60 @@ python -m tse_scraper status --round 1  # default data_r1
 
 Stop with `Ctrl+C`. Progress is checkpointed in SQLite; already-downloaded BU hashes are skipped on resume.
 
+## Multi-node sharding (election night)
+
+Each machine (with its **own public IP**) owns a fixed slice of sections:
+`shard = crc32("uf-mmmmm-zzzz-ssss") % N`. Every node still polls all 28 EA16
+files, but only queues EA18/BU for its own shards. `--shard 0/1` (default) keeps
+the single-node behaviour.
+
+```powershell
+# On each machine (separate public IPs!), check IP + time sync first:
+curl https://api.ipify.org
+w32tm /resync          # Windows; Linux: timedatectl status
+
+# Node A / B / C
+python -m tse_scraper run --shard 0/3 --node-id A
+python -m tse_scraper run --shard 1/3 --node-id B
+python -m tse_scraper run --shard 2/3 --node-id C
+# default data dirs: data_r2_shard0of3, data_r2_shard1of3, data_r2_shard2of3
+
+# If node C dies: copy C's data_r2_shard2of3\archive.sqlite3 to node A (as C_copy.sqlite), then on A:
+python -m tse_scraper run --shard 2/3 --node-id A2 --seed-from C_copy.sqlite --data-dir data_r2_shard2of3_takeover
+
+# Next morning (pass data dirs or DB files; globs are expanded by the tool)
+python -m tse_scraper merge merged.sqlite data_r2_shard0of3 data_r2_shard1of3 data_r2_shard2of3 data_r2_shard2of3_takeover
+```
+
+- **N must be the same on every node for the whole night.** To add capacity, give an
+  extra machine a sub-slice through a takeover; never change N while running.
+- On restart, a node refuses to run if `--shard` / `--node-id` differ from what its DB
+  stored (`--force` overrides). Use the same flags, or a new `--data-dir`.
+- `--rate` (alias `--max-rps`, default 60, cap 98) is the starting/target rate. On
+  429/403/503/timeouts the node halves its rate (floor 5 req/s, honours `Retry-After`)
+  and adds +2 req/s per clean 30 s. Sections that still fail after 5 attempts are
+  retried on the next EA16 cycle. If TSE turns out to send 403 for missing files,
+  restart with `--no-throttle-403`.
+- Heartbeat: `<data-dir>/status/<node-id>.json` every 30 s (rate, queue, done, errors in
+  the last 5 min, last success, clock offset, public IP). Set `TSE_WEBHOOK_URL` to get a
+  one-line POST every 5 min and immediately when there are no successes for 2 min.
+- The clock is checked against TSE's `Date` header at startup and every 10 min; offsets
+  over 2 s are logged as WARNING.
+- `merge` keeps every distinct hash per section (revisions), deduplicates
+  `(section, hash)` keeping the earliest discovery (`seen_by` lists all nodes), and
+  prints coverage against the latest EA16 found in the input data dirs. Raw archives
+  are not merged; their paths and file counts are printed.
+- Our own timestamps are UTC ISO-8601 with milliseconds; TSE `dr/hr/da/ha` are stored as
+  received. Every row has a `node_id`.
+
+Tests (stdlib only): `python -m unittest discover -s tests -t .`
+
 ## Output layout
 
 ```
 <data-dir>/
-  archive.sqlite3          # section_seen, ea18_hashes, bu_results
+  archive.sqlite3          # section_seen, ea18_hashes, bu_results (+ node_id), meta
+  status/{node-id}.json    # heartbeat
   raw/
     ea16/{uf}.json
     ea18/{uf}/{muni}/{zona}/{secao}.json
