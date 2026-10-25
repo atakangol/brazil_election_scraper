@@ -26,7 +26,7 @@ python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
-Requires Python 3.12+. ASN.1 spec is vendored at `asn1/bu.asn1`.
+Requires Python 3.11+. ASN.1 spec is vendored at `asn1/bu.asn1`.
 
 ## Election night (2nd round)
 

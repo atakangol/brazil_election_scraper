@@ -64,7 +64,7 @@ python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
-`python --version` bir sürüm yazdırmalı. `pip` tek başına çalışmaz; yukarıdaki `python -m pip` doğrudur.
+`python --version` 3.11 veya daha yeni yazmalı. `pip` tek başına çalışmaz; yukarıdaki `python -m pip` doğrudur.
 
 Kurulum bitince satırın başında `(.venv)` görünür. Pencereyi kapatırsanız ertesi sefer proje klasöründe cmd açıp yalnız şunu çalıştırmanız yeter:
 
@@ -222,14 +222,53 @@ python -m tse_scraper catchup data_r2_shard0of3.zip data_r2_shard1of3.zip data_r
 
 Pencere açık kalır. Dakika özeti bütün hazır sandıkların kayıtlı olduğunu söyleyince bir kez `Ctrl+C` yapın ve zip’in bitmesini bekleyin. TSE sonradan bir sandığı yeniden açarsa program onu da indirir; özet sakinleşene kadar açık bırakın.
 
+### Zip’e bakmadan tek bilgisayarda sürdürmek
+
+Diğer bilgisayarlar durmuş olsun. Zip’leri bu makineye getirmeyin. Bu komut zip açmaz ve zip aramaz. Eski sandıkları yeniden indirmez.
+
+Önce herkes kendi penceresinde **bir kez** `Ctrl+C` yapsın. Zip’in bitmesini beklemeyin. Sonra işi sürdürecek bilgisayarda:
+
+```bat
+python -m tse_scraper.tail
+```
+
+Klasörü sorar. Enter’a basarsanız `data_r2_tail` kullanılır. Aynı işe sonra yeniden girecekseniz bu klasörü değiştirmeyin.
+
+Komut, **çalıştırdığınız andan 10 dakika öncesinden** başlar ve açık kaldıkça yeni sandıkları indirmeye devam eder. O andan daha eski hazır sandıklar diğer bilgisayarların klasöründe kalır. Sabah birleştirmede o klasörler yine gerekir.
+
+Açılışta şuna benzer bir saat görürsünüz. Soldaki Brezilya saati, parantez içi Türkiye saatidir. İkisi de sizin başlattığınız andan 10 dakika öncedir:
+
+```text
+Downloading sections TSE marked ready at or after
+  2026-10-25 19:50:00 Brasília (22:50:00 Turkey)
+```
+
+`shards` satırı burada `0/1` olur. Gece başındaki `0/3` ile karıştırmayın. Bu komut bütün listeye bakar, numaralara bölmez.
+
+Her dakika eski sandıklar için şuna benzer bir satır gelir. Bu bir hata değildir:
+
+```text
+12,400 sections were already ready before 2026-10-25 19:50:00 Brasília (22:50:00 Turkey) and stay with the other machines.
+```
+
+Yeni sandık düşünce `Downloaded ...` satırları akar. Pencereyi açık bırakın. TSE sonradan bir sandığı yeniden açarsa ve o saat pencerenin içindeyse onu da indirir.
+
+Durdurmak için bir kez `Ctrl+C` yapın ve zip’in bitmesini bekleyin. Son satır `data_r2_tail.zip` yolunu yazar. Aynı klasörle yeniden açarsanız program aynı başlangıç saatini kullanır. Yeni bir klasör seçerseniz saat yeniden hesaplanır ve arada boşluk kalabilir.
+
 ---
 
 ## 6. Ertesi sabah
 
-Üç klasörü tek bilgisayarda yan yana koyun. Yoğunluktan sonra tek bilgisayarla devam ettiyseniz `data_r2_catchup` klasörünü de ekleyin:
+Üç klasörü tek bilgisayarda yan yana koyun. Yoğunluktan sonra tek bilgisayarla devam ettiyseniz `data_r2_catchup` klasörünü de ekleyin. Zip’e bakmadan sürdürdüyseniz onun yerine `data_r2_tail` klasörünü ekleyin. O klasör yalnız son parçayı tutar; numaraların klasörlerini listeden çıkarmayın:
 
 ```bat
 python -m tse_scraper merge merged.sqlite data_r2_shard0of3 data_r2_shard1of3 data_r2_shard2of3 data_r2_catchup
+```
+
+Zip’e bakmadan sürdürdüyseniz son ad `data_r2_tail` olur:
+
+```bat
+python -m tse_scraper merge merged.sqlite data_r2_shard0of3 data_r2_shard1of3 data_r2_shard2of3 data_r2_tail
 ```
 
 Biri yedekten devam ettiyse onun klasörünü de listenin sonuna ekleyin. `merged.sqlite` daha önce varsa komut durur; dosyayı silmeyin, yeni bir ad kullanın.
