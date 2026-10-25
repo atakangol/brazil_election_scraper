@@ -68,6 +68,7 @@ class ListCheck:
     ready: int = 0
     already_saved: int = 0
     need_download: int = 0
+    no_receipt: int = 0  # ready, but TSE answered 404 (e.g. aggregated section)
     enqueued: int = 0
     list_changed: bool = False
     ok: bool = True
@@ -77,6 +78,7 @@ class ListCheck:
         self.ready += other.ready
         self.already_saved += other.already_saved
         self.need_download += other.need_download
+        self.no_receipt += other.no_receipt
         self.enqueued += other.enqueued
         self.list_changed = self.list_changed or other.list_changed
         self.ok = self.ok and other.ok
@@ -124,6 +126,8 @@ class Ea16Watcher:
                     log.exception("Could not check the state list for %s", uf)
             await self.db.set_meta("last_ea16_cycle_at", cycle_start)
             log.info("%s", _cycle_message(total))
+            if total.sections:
+                log.info("%s", _progress_message(total, self.shard.spec))
             try:
                 await asyncio.wait_for(
                     self._stop.wait(), timeout=self.settings.ea16_interval_s
@@ -194,7 +198,7 @@ class Ea16Watcher:
 
         rows: list[tuple] = []
         to_enqueue: list[SectionQueueItem] = []
-        total = ready = already_saved = need_download = skipped = 0
+        total = ready = already_saved = need_download = no_receipt = skipped = 0
 
         for key, da, ha, principal in iter_sections_from_ea16(payload):
             key = SectionKey(uf_u, key.municipality_code, key.zone, key.section).padded()
@@ -204,14 +208,16 @@ class Ea16Watcher:
             skey = (key.municipality_code, key.zone, key.section)
             total += 1
             is_ready = bool(da and ha)
+            prev = prev_state.get(skey)
             if is_ready:
                 ready += 1
                 if skey in completed:
                     already_saved += 1
                 else:
                     need_download += 1
+                    if (prev or {}).get("fetch_status") == 404:
+                        no_receipt += 1
 
-            prev = prev_state.get(skey)
             changed = prev is None or prev.get("da") != da or prev.get("ha") != ha
 
             if changed or changed_upstream:
@@ -260,9 +266,28 @@ class Ea16Watcher:
             ready=ready,
             already_saved=already_saved,
             need_download=need_download,
+            no_receipt=no_receipt,
             enqueued=len(to_enqueue),
             list_changed=changed_upstream,
         )
+
+
+def _pct(part: int, whole: int) -> str:
+    return f"{100.0 * part / whole:.1f}%" if whole else "-"
+
+
+def _progress_message(total: ListCheck, shard_spec: str) -> str:
+    """One-line shard progress, e.g. for 'how far are we' at a glance."""
+    line = (
+        f"Shard {shard_spec} progress: {total.sections:,} sections. "
+        f"Opened by TSE: {total.ready:,} ({_pct(total.ready, total.sections)}). "
+        f"Saved: {total.already_saved:,} "
+        f"({_pct(total.already_saved, total.sections)} of all, "
+        f"{_pct(total.already_saved, total.ready)} of opened)."
+    )
+    if total.no_receipt:
+        line += f" {total.no_receipt:,} opened sections have no receipt on TSE (404)."
+    return line
 
 
 def _cycle_message(total: ListCheck) -> str:
