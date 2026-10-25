@@ -12,13 +12,11 @@ from tse_scraper.config import Settings
 from tse_scraper.db import Database
 from tse_scraper.http import RateLimitedClient
 from tse_scraper.models import SectionKey, SectionQueueItem
+from tse_scraper.sharding import ShardFilter
+from tse_scraper.timeutil import parse_iso, utc_now_iso
 from tse_scraper.urls import ea16_url
 
 log = logging.getLogger(__name__)
-
-
-def utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
 
 
 def iter_sections_from_ea16(payload: dict) -> list[tuple[SectionKey, str | None, str | None, str | None]]:
@@ -62,11 +60,8 @@ RETRY_AFTER_S = 300.0
 
 
 def _older_than(iso: str | None, seconds: float) -> bool:
-    if not iso:
-        return True
-    try:
-        then = datetime.fromisoformat(iso)
-    except ValueError:
+    then = parse_iso(iso)
+    if then is None:
         return True
     return (datetime.now(timezone.utc) - then).total_seconds() >= seconds
 

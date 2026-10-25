@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import datetime, timezone
 from pathlib import Path
 
 from tse_scraper.bu_parser import parse_bu_bytes
@@ -13,13 +12,10 @@ from tse_scraper.config import Settings
 from tse_scraper.db import Database
 from tse_scraper.http import RateLimitedClient
 from tse_scraper.models import SectionQueueItem
+from tse_scraper.timeutil import utc_now_iso
 from tse_scraper.urls import bu_url, ea18_url
 
 log = logging.getLogger(__name__)
-
-
-def utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
 
 
 def _pick_bu_filename(arq_list: list) -> str | None:
