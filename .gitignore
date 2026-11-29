@@ -11,6 +11,8 @@ data_*/
 *.sqlite
 *.sqlite3-*
 *.sqlite-*
+# The finished night-of extract. Other sqlite files are copies or archives.
+!analysis/night.sqlite
 status/
 *.log
 .DS_Store

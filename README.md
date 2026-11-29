@@ -6,6 +6,8 @@ Pipeline: **EA16** (UF monitors) → **EA18** (section hashes + `dr`/`hr`) → *
 
 See [docs/tse-scraper-brief.md](docs/tse-scraper-brief.md) for the research brief.
 
+The night-of analysis database is [analysis/night.sqlite](analysis/night.sqlite) (Git LFS). How to query it, and which clocks are usable, is in [analysis/share/README.md](analysis/share/README.md).
+
 ## Defaults
 
 | | 2nd round (default) | 1st round |

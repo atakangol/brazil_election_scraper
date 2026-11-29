@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Election night timelapse</title>
+<style>
+  :root {
+    --bg: #12110e;
+    --card: #1c1915;
+    --line: #3c3428;
+    --ink: #f6f0e4;
+    --muted: #a39886;
+    --gold: #e0b15a;
+    --up: #8dcea8;
+    --down: #e28b78;
+    --bar-ms: 140ms;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, #2c261c, transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font: 16px/1.45 "Segoe UI", sans-serif;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 64px; }
+  .kicker {
+    margin: 0 0 6px;
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  h1 { margin: 0 0 8px; font-size: 40px; font-weight: 600; letter-spacing: -.03em; }
+  .lede { margin: 0 0 22px; color: var(--muted); max-width: 62ch; }
+  .picker {
+    display: grid;
+    grid-template-columns: 1.1fr 1.6fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+  label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  select, button {
+    font: inherit;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  select { padding: 10px 12px; text-transform: none; letter-spacing: 0; font-size: 15px; }
+  button { padding: 10px 14px; cursor: pointer; }
+  button:hover, select:hover { border-color: #6b5e48; }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .nav { display: flex; gap: 8px; }
+  .clock-note, .early { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  .player {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 22px 22px 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  }
+  .film {
+    margin: 0;
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .stamp {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .date { color: var(--muted); font-size: 14px; }
+  .time, .chg {
+    font-size: 76px;
+    font-weight: 560;
+    letter-spacing: -.045em;
+    font-variant-numeric: tabular-nums;
+    line-height: .95;
+  }
+  .chg.up { color: var(--up); }
+  .chg.down { color: var(--down); }
+  .chg.flat { color: var(--muted); }
+  .sub, .ahead { margin: 8px 0 0; color: var(--muted); }
+  .ahead { color: var(--ink); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; min-height: 28px; margin-top: 12px; }
+  .pill {
+    border: 1px solid #4a4338;
+    color: #8c8376;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .pill.on { border-color: var(--gold); color: var(--gold); background: #3a3120; }
+  .head, .row {
+    display: grid;
+    grid-template-columns: 5rem 1fr 5.6rem 6.2rem 6.6rem;
+    gap: 10px;
+    align-items: center;
+  }
+  .head { margin-top: 18px; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .row { margin-top: 8px; }
+  .code { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .track { height: 22px; background: #2e2922; border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 4px; transition: width var(--bar-ms) linear; }
+  .share, .step, .since { font-variant-numeric: tabular-nums; text-align: right; }
+  .share { font-size: 18px; }
+  .step, .since { font-size: 14px; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .flat { color: var(--muted); }
+  svg { width: 100%; height: 150px; margin-top: 16px; display: block; }
+  .scale-note { margin: 0; color: var(--muted); font-size: 12px; }
+  .meter { height: 6px; background: #2e2922; border-radius: 99px; margin-top: 14px; overflow: hidden; }
+  .meter-fill { height: 100%; width: 0; background: var(--gold); transition: width var(--bar-ms) linear; }
+  .meter-label { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .controls button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
+  #play { min-width: 92px; background: #2a241c; }
+  .controls label { flex-direction: row; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 14px; }
+  .controls select { padding: 8px 10px; }
+  #pos { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+  #scrub { width: 100%; margin: 10px 0 0; accent-color: var(--gold); }
+  .hint { margin: 8px 0 0; color: #6f675c; font-size: 12px; }
+  footer { margin-top: 22px; color: var(--muted); font-size: 13px; }
+  footer p { margin: 0 0 8px; }
+  @media (max-width: 760px) {
+    .picker { grid-template-columns: 1fr; }
+    .time, .chg { font-size: 52px; }
+    .stamp { flex-direction: column; align-items: flex-start; }
+    .head span:nth-child(n+4), .step, .since { display: none; }
+    .head, .row { grid-template-columns: 4.2rem 1fr 5rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Brazil 2026 · presidential votes</p>
+  <h1>Election night</h1>
+  <p class="lede">Pick a round, Brazil or a state, and a clock. The number beside the time is how far the leader’s share moved, in percentage points, since the previous step.</p>
+
+  <div class="picker">
+    <label>Round
+      <select id="round">
+        <option value="2" selected>Runoff · 25 Oct</option>
+        <option value="1">First round · 4 Oct</option>
+      </select>
+    </label>
+    <label>Place
+      <select id="place"></select>
+    </label>
+    <label>Clock
+      <select id="clock"></select>
+    </label>
+    <div class="nav">
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="next">Next</button>
+    </div>
+  </div>
+  <p class="clock-note" id="clock-note"></p>
+  <p class="early" id="early" hidden></p>
+
+  <section class="player" aria-label="Timelapse">
+    <p class="film" id="film"></p>
+    <div class="stamp">
+      <div>
+        <div class="date" id="date"></div>
+        <div class="time" id="time">17:00</div>
+      </div>
+      <div class="chg flat" id="chg">—</div>
+    </div>
+    <p class="sub" id="sub"></p>
+    <p class="ahead" id="ahead"></p>
+    <div class="pills" id="pills"></div>
+    <div class="head"><span></span><span></span><span>share</span><span>this step</span><span>since open</span></div>
+    <div id="rows"></div>
+    <svg id="spark" viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label="Share over the night">
+      <line id="half" x1="0" x2="1000" stroke="#6f675c" stroke-dasharray="4 6" stroke-width="1"></line>
+      <path id="line0" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
+      <path id="line1" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
+      <g id="marks"></g>
+      <line id="playhead" y1="6" y2="154" stroke="#f6f0e4" stroke-width="1.5"></line>
+    </svg>
+    <p class="scale-note" id="scale-note"></p>
+    <div class="meter"><div class="meter-fill" id="meter"></div></div>
+    <p class="meter-label" id="meter-label"></p>
+    <div class="controls">
+      <button type="button" id="play" aria-pressed="false">Play</button>
+      <button type="button" id="loop" aria-pressed="true">Loop</button>
+      <label>Speed
+        <select id="speed">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <span id="pos"></span>
+    </div>
+    <input id="scrub" type="range" min="0" value="0" aria-label="Moment in the night">
+    <p class="hint">Space plays. Arrow keys step one minute.</p>
+  </section>
+
+  <footer>
+    <p>These are presidential votes. Brazil is the national total. A state is the same race counted inside that state.</p>
+    <p>Share is of valid votes. Blank and null are left out. Each step is a minute that brought new ballots, so a quiet gap shows up as a jump in the clock.</p>
+    <p>Lead sticks when that leader never changes again. Locked means the ballots still out cannot flip the lead. On the first-round national film the marks are different: the runoff pair, then the minute third place is shut out.</p>
+    <p>First-round publication times and downloads are not a night-of clock, so they are not listed.</p>
+    <p id="source"></p>
+  </footer>
+</main>
+<script id="data" type="application/json">__TIMELAPSE_DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const COLOR = { "13": "#e15a4a", "22": "#4c86c8", other: "#9a9286" };
+const OPEN = { 1: Date.UTC(2026, 9, 4, 17, 0), 2: Date.UTC(2026, 9, 25, 17, 0) };
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const ROUND = { 1: "First round", 2: "Runoff" };
+const CLOCK_NOTE = {
+  receipt: "Each step is a minute when TSE received new ballots.",
+  avail: "Each step is a minute when TSE published new ballots.",
+  download: "Each step is a minute when this archive saved new ballots. This clock runs behind the official night."
+};
+
+const roundEl = document.getElementById("round");
+const placeEl = document.getElementById("place");
+const clockEl = document.getElementById("clock");
+const playBtn = document.getElementById("play");
+const loopBtn = document.getElementById("loop");
+const speedEl = document.getElementById("speed");
+const scrub = document.getElementById("scrub");
+
+let series = null;
+let frames = [];
+let i = 0;
+let timer = 0;
+let looping = true;
+let wantPlay = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let playing = false;
+let spark = { lo: 0, hi: 10000 };
+
+function labelOf(code) { return code === "other" ? "Others" : code; }
+function fmtDelta(bp) {
+  if (bp === 0) return "0.00 pp";
+  return (bp > 0 ? "+" : "") + (bp / 100).toFixed(2) + " pp";
+}
+function fmtShare(bp) { return (bp / 100).toFixed(2) + "%"; }
+function when(mins) { return new Date(OPEN[roundEl.value] + mins * 60000); }
+function dateOf(mins) {
+  const t = when(mins);
+  return t.getUTCDate() + " " + MONTHS[t.getUTCMonth()];
+}
+function clockOnly(mins) {
+  const t = when(mins);
+  return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0");
+}
+function afterClose(mins) {
+  const sign = mins < 0 ? "−" : "+";
+  const a = Math.abs(mins);
+  const h = Math.floor(a / 60);
+  const m = a % 60;
+  const body = h ? h + "h " + String(m).padStart(2, "0") + "m" : m + "m";
+  return sign + body + " after close";
+}
+function tone(bp) { return bp > 0 ? "up" : bp < 0 ? "down" : "flat"; }
+function leaderIndex(frame) {
+  let bi = 0;
+  for (let k = 1; k < series.c.length; k++) {
+    const better = frame[1 + k] > frame[1 + bi] ||
+      (frame[1 + k] === frame[1 + bi] && series.c[k] < series.c[bi]);
+    if (better) bi = k;
+  }
+  return bi;
+}
+function secondIndex(frame) {
+  const lead = leaderIndex(frame);
+  let bi = lead === 0 ? 1 : 0;
+  for (let k = 0; k < series.c.length; k++) {
+    if (k === lead) continue;
+    const better = frame[1 + k] > frame[1 + bi] ||
+      (frame[1 + k] === frame[1 + bi] && series.c[k] < series.c[bi]);
+    if (better) bi = k;
+  }
+  return bi;
+}
+function xOf(idx) {
+  if (frames.length <= 1) return 500;
+  return (idx / (frames.length - 1)) * 1000;
+}
+function yOf(bp) {
+  const t = (bp - spark.lo) / (spark.hi - spark.lo || 1);
+  return 148 - Math.max(0, Math.min(1, t)) * 136;
+}
+
+function fillClocks() {
+  const cur = clockEl.value || "receipt";
+  const list = DATA.clocks[roundEl.value];
+  clockEl.innerHTML = "";
+  for (const id of list) {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = DATA.clockLabel[id];
+    clockEl.appendChild(opt);
+  }
+  clockEl.value = list.includes(cur) ? cur : list[0];
+  clockEl.disabled = list.length === 1;
+}
+
+function marginText(id) {
+  const s = DATA.series[roundEl.value + "|receipt|" + id];
+  if (!s || !s.f.length || s.c.length < 2) return "";
+  const last = s.f[s.f.length - 1];
+  const gap = last[1] - last[2];
+  const who = labelOf(s.c[0]);
+  if (gap === 0) return who + " tie";
+  return who + " +" + (gap / 100).toFixed(1);
+}
+
+function fillPlaces() {
+  const current = placeEl.value || "BR";
+  placeEl.innerHTML = "";
+  for (const group of ["National", "State"]) {
+    const og = document.createElement("optgroup");
+    og.label = group;
+    for (const p of DATA.places) {
+      if (p[2] !== group) continue;
+      const opt = document.createElement("option");
+      opt.value = p[0];
+      const margin = marginText(p[0]);
+      opt.textContent = margin ? p[1] + " · " + margin : p[1];
+      og.appendChild(opt);
+    }
+    placeEl.appendChild(og);
+  }
+  const ids = [...placeEl.options].map(o => o.value);
+  placeEl.value = ids.includes(current) ? current : "BR";
+}
+
+function buildRows() {
+  const host = document.getElementById("rows");
+  host.innerHTML = "";
+  series.c.forEach(cand => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const color = COLOR[cand] || "#ddd";
+    row.innerHTML =
+      '<div class="code" style="color:' + color + '"></div>' +
+      '<div class="track"><div class="fill" style="background:' + color + '"></div></div>' +
+      '<div class="share"></div><div class="step"></div><div class="since"></div>';
+    row.querySelector(".code").textContent = labelOf(cand);
+    host.appendChild(row);
+  });
+}
+
+function buildSpark() {
+  const n = Math.min(2, series.c.length);
+  let lo = Infinity, hi = -Infinity;
+  for (const f of frames) {
+    for (let k = 0; k < n; k++) {
+      lo = Math.min(lo, f[1 + k]);
+      hi = Math.max(hi, f[1 + k]);
+    }
+  }
+  if (!isFinite(lo)) { lo = 4000; hi = 6000; }
+  const pad = Math.max(40, (hi - lo) * 0.12);
+  spark = { lo: Math.max(0, lo - pad), hi: Math.min(10000, hi + pad) };
+  if (spark.hi - spark.lo < 80) {
+    spark.lo = Math.max(0, spark.lo - 40);
+    spark.hi = Math.min(10000, spark.hi + 40);
+  }
+  const showHalf = spark.lo < 5000 && spark.hi > 5000;
+  const half = document.getElementById("half");
+  half.style.display = showHalf ? "" : "none";
+  if (showHalf) {
+    const y = yOf(5000);
+    half.setAttribute("y1", y);
+    half.setAttribute("y2", y);
+  }
+  document.getElementById("scale-note").textContent = showHalf
+    ? "Dashed line is 50% of valid votes. The scale is zoomed in."
+    : "The scale is zoomed in so the movement is visible.";
+  for (let k = 0; k < 2; k++) {
+    const path = document.getElementById("line" + k);
+    if (k >= n) { path.style.display = "none"; continue; }
+    path.style.display = "";
+    path.setAttribute("stroke", COLOR[series.c[k]] || "#ddd");
+    let d = "";
+    frames.forEach((f, idx) => {
+      d += (idx ? "L" : "M") + xOf(idx).toFixed(1) + " " + yOf(f[1 + k]).toFixed(1) + " ";
+    });
+    path.setAttribute("d", d);
+  }
+  const marks = document.getElementById("marks");
+  marks.innerHTML = "";
+  for (const mark of series.marks) {
+    const idx = frames.findIndex(f => f[0] >= mark[1]);
+    if (idx < 0) continue;
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    const x = xOf(idx);
+    line.setAttribute("x1", x);
+    line.setAttribute("x2", x);
+    line.setAttribute("y1", "8");
+    line.setAttribute("y2", "152");
+    line.setAttribute("stroke", "#e0b15a");
+    line.setAttribute("stroke-dasharray", "3 4");
+    line.setAttribute("stroke-width", "1.25");
+    marks.appendChild(line);
+  }
+}
+
+function buildPills() {
+  const host = document.getElementById("pills");
+  host.innerHTML = "";
+  for (const mark of series.marks) {
+    const span = document.createElement("span");
+    span.className = "pill";
+    span.dataset.minute = String(mark[1]);
+    span.textContent = mark[0] + " · " + clockOnly(mark[1]);
+    host.appendChild(span);
+  }
+}
+
+function render() {
+  const f = frames[i];
+  const prev = i > 0 ? frames[i - 1] : null;
+  const open = frames[0];
+  document.getElementById("date").textContent = dateOf(f[0]);
+  document.getElementById("time").textContent = clockOnly(f[0]);
+  const chg = document.getElementById("chg");
+  const sub = document.getElementById("sub");
+  const bi = leaderIndex(f);
+  if (!prev) {
+    chg.textContent = "—";
+    chg.className = "chg flat";
+    sub.textContent = "Opening count · " + labelOf(series.c[bi]);
+  } else {
+    const delta = f[1 + bi] - prev[1 + bi];
+    chg.textContent = fmtDelta(delta);
+    chg.className = "chg " + tone(delta);
+    const flipped = leaderIndex(prev) !== bi;
+    sub.textContent = (flipped ? "New lead · " : "") + labelOf(series.c[bi]) + " · since " + clockOnly(prev[0]);
+  }
+  const si = series.c.length > 1 ? secondIndex(f) : bi;
+  const ahead = f[1 + bi] - f[1 + si];
+  document.getElementById("ahead").textContent = ahead === 0
+    ? "Tied · " + afterClose(f[0])
+    : labelOf(series.c[bi]) + " ahead by " + (ahead / 100).toFixed(2) + " pp · " + afterClose(f[0]);
+  document.querySelectorAll("#rows .row").forEach((row, k) => {
+    const bp = f[1 + k];
+    row.querySelector(".fill").style.width = (bp / 100) + "%";
+    row.querySelector(".share").textContent = fmtShare(bp);
+    const step = row.querySelector(".step");
+    const since = row.querySelector(".since");
+    if (!prev) {
+      step.textContent = "—";
+      step.className = "step flat";
+      since.textContent = "—";
+      since.className = "since flat";
+    } else {
+      const d = bp - prev[1 + k];
+      const s = bp - open[1 + k];
+      step.textContent = fmtDelta(d);
+      step.className = "step " + tone(d);
+      since.textContent = fmtDelta(s);
+      since.className = "since " + tone(s);
+    }
+  });
+  const counted = f[f.length - 1];
+  document.getElementById("meter").style.width = (counted / 100) + "%";
+  document.getElementById("meter-label").textContent =
+    (counted / 100).toFixed(1) + "% of registered voters counted";
+  const x = xOf(i);
+  const head = document.getElementById("playhead");
+  head.setAttribute("x1", x);
+  head.setAttribute("x2", x);
+  for (const pill of document.querySelectorAll(".pill")) {
+    pill.classList.toggle("on", f[0] >= Number(pill.dataset.minute));
+  }
+  scrub.max = String(Math.max(0, frames.length - 1));
+  scrub.value = String(i);
+  document.getElementById("pos").textContent = (i + 1) + " / " + frames.length;
+}
+
+function stopTimer() { clearTimeout(timer); timer = 0; }
+function dwell() {
+  const speed = Number(speedEl.value) || 1;
+  let ms = 700;
+  if (i > 0) {
+    const gap = Math.max(1, frames[i][0] - frames[i - 1][0]);
+    ms = Math.min(700, Math.max(70, gap * 90));
+    if (leaderIndex(frames[i]) !== leaderIndex(frames[i - 1])) ms += 450;
+  }
+  if (i === frames.length - 1) ms = Math.max(ms, 1500);
+  return ms / speed;
+}
+function schedule() {
+  stopTimer();
+  timer = setTimeout(() => {
+    if (!playing) return;
+    if (i >= frames.length - 1) {
+      if (looping) { i = 0; render(); schedule(); }
+      else { wantPlay = false; playing = false; syncPlay(); }
+      return;
+    }
+    i += 1;
+    render();
+    schedule();
+  }, dwell());
+}
+function syncPlay() {
+  playBtn.textContent = playing ? "Pause" : "Play";
+  playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
+}
+function applySpeed() {
+  document.documentElement.style.setProperty("--bar-ms", Number(speedEl.value) > 1 ? "0ms" : "140ms");
+}
+
+function load() {
+  stopTimer();
+  const key = roundEl.value + "|" + clockEl.value + "|" + placeEl.value;
+  series = DATA.series[key];
+  frames = series && series.f.length ? series.f : [[0, 0, 0, 0]];
+  if (!series || !series.c.length) series = series || { c: ["13", "22"], early: 0, marks: [], f: frames };
+  i = 0;
+  const place = DATA.places.find(p => p[0] === placeEl.value);
+  const placeName = place ? place[1] : placeEl.value;
+  document.getElementById("film").textContent =
+    ROUND[roundEl.value] + " · " + placeName + " · " + DATA.clockLabel[clockEl.value];
+  document.title = placeName + " · election night";
+  document.getElementById("clock-note").textContent = CLOCK_NOTE[clockEl.value] || "";
+  const early = document.getElementById("early");
+  if (series.early) {
+    early.hidden = false;
+    early.textContent = series.early.toLocaleString("en-GB") +
+      " sections were already in before 17:00. They are included in the opening share.";
+  } else {
+    early.hidden = true;
+  }
+  buildRows();
+  buildSpark();
+  buildPills();
+  const can = frames.length > 1;
+  playBtn.disabled = !can;
+  playing = wantPlay && can;
+  syncPlay();
+  applySpeed();
+  render();
+  history.replaceState(null, "", "#" + roundEl.value + "/" + clockEl.value + "/" + placeEl.value);
+  if (playing) schedule();
+}
+
+function toggle() {
+  if (playBtn.disabled) return;
+  wantPlay = !playing;
+  playing = wantPlay;
+  syncPlay();
+  if (playing) {
+    if (i >= frames.length - 1) i = 0;
+    render();
+    schedule();
+  } else stopTimer();
+}
+
+function shiftPlace(dir) {
+  const opts = [...placeEl.options];
+  const at = opts.findIndex(o => o.value === placeEl.value);
+  const next = opts[(at + dir + opts.length) % opts.length];
+  placeEl.value = next.value;
+  load();
+}
+
+function readHash() {
+  const m = /^#([12])\/(receipt|avail|download)\/([A-Z]{2})$/.exec(location.hash);
+  if (!m) return;
+  if (!DATA.clocks[m[1]] || !DATA.clocks[m[1]].includes(m[2])) return;
+  if (!DATA.places.some(p => p[0] === m[3])) return;
+  roundEl.value = m[1];
+  fillClocks();
+  clockEl.value = m[2];
+  fillPlaces();
+  placeEl.value = m[3];
+}
+
+document.getElementById("source").textContent =
+  "Built from " + DATA.source + ". Ballot numbers are the codes stored on each ballot.";
+
+roundEl.addEventListener("change", () => { fillClocks(); fillPlaces(); load(); });
+placeEl.addEventListener("change", load);
+clockEl.addEventListener("change", load);
+playBtn.addEventListener("click", toggle);
+loopBtn.addEventListener("click", () => {
+  looping = !looping;
+  loopBtn.setAttribute("aria-pressed", looping ? "true" : "false");
+});
+speedEl.addEventListener("change", () => { applySpeed(); if (playing) schedule(); });
+scrub.addEventListener("input", () => {
+  i = Number(scrub.value);
+  render();
+  if (playing) schedule();
+});
+document.getElementById("prev").addEventListener("click", () => shiftPlace(-1));
+document.getElementById("next").addEventListener("click", () => shiftPlace(1));
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("select, input, button")) return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  if (e.code === "ArrowRight") { e.preventDefault(); i = Math.min(frames.length - 1, i + 1); wantPlay = false; playing = false; syncPlay(); stopTimer(); render(); }
+  if (e.code === "ArrowLeft") { e.preventDefault(); i = Math.max(0, i - 1); wantPlay = false; playing = false; syncPlay(); stopTimer(); render(); }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopTimer();
+  else if (playing) schedule();
+});
+
+fillClocks();
+fillPlaces();
+readHash();
+load();
+</script>
+</body>
+</html>

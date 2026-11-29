@@ -1,0 +1,30 @@
+---
+description: Never delete Brazil election archive data
+alwaysApply: true
+---
+
+# Never delete election data
+
+The Brazil 2026 election archive is permanent. Do not delete, trash, overwrite, truncate, or replace any of it. Do not dedupe, clean, or "remove unused copies."
+
+This covers every file under `E:\Brazilelection data`, including:
+
+- `archive.sqlite3`, `archive.sqlite3-wal`, and `archive.sqlite3-shm`
+- `raw\` ballots (`bu`, `ea16`, `ea18`) and `logs\`
+- `brazil_results\`, `data_r2_shard2of3\`, `data_r2_shard0of6\`
+- status files and `data_r2_shard0of6.zip`
+- any later copy under names such as `r1_20261004` or `r2_20261025`
+
+The same ban applies if those files are on another drive or inside this repo.
+
+```text
+❌ Remove-Item, del, rm, unlink, shutil.rmtree, git clean
+❌ emptying a folder, replacing a database, deleting a wal or zip
+❌ dropping duplicate sample ballots after a merge
+
+✅ read, count, and copy
+✅ a new file beside the originals (for example merged.sqlite)
+✅ move or rename only when the user explicitly asks, and only if the bytes still exist afterward
+```
+
+A merge or a rename does not authorize deleting the source folders. If a command would remove archive files, stop and ask.
