@@ -1,0 +1,1045 @@
+{
+ "checked": "2026-12-12/13 (TRT) via curl HEAD or Range GET with Accept-Encoding: identity",
+ "urls": {
+  "https://data.humdata.org/dataset/0140f323-5574-4240-ba3e-a35f92ff6c97/resource/1d6253dc-08f3-4633-9211-2d9d402b20d5/download/srb_admin_boundaries.geojson.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1538992,
+   "etag": "\"5ba2ef3a82282bdeafa93d5b3db16046\"",
+   "last_modified": "Tue, 08 Dec 2026 02:30:37 GMT",
+   "content_type": "application/zip",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://data.humdata.org/dataset/0140f323-5574-4240-ba3e-a35f92ff6c97/resource/4ddf6b18-a70a-459d-9881-f59dd4a35049/download/srb_admin_boundaries.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 44877,
+   "etag": "\"540d03e876b388cc748d2017d3250d4f\"",
+   "last_modified": "Tue, 08 Dec 2026 02:30:39 GMT",
+   "content_type": "application/octet-stream",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://data.humdata.org/dataset/0140f323-5574-4240-ba3e-a35f92ff6c97/resource/c21839f4-386c-4cc1-bb4b-e12ff9c0b662/download/srb_admin_boundaries.shp.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1952591,
+   "etag": "\"8016b49757bb9ba981e0423c73d2c7fa\"",
+   "last_modified": "Tue, 08 Dec 2026 02:30:35 GMT",
+   "content_type": "application/zip",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://geodata.ucdavis.edu/gadm/gadm4.1/gpkg/gadm41_SRB.gpkg": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1777664,
+   "etag": "\"1b2000-5e41b69bce522\"",
+   "last_modified": "Mon, 18 Jul 2022 21:54:32 GMT",
+   "content_type": "application/geopackage+sqlite3",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://opendata.stat.gov.rs/data/WcfJsonRestService.Service1.svc/dataset/180304IND02/1/csv": {
+   "status": 200,
+   "via": "GET-range",
+   "bytes": null,
+   "etag": null,
+   "last_modified": null,
+   "content_type": "text/csv; charset=utf-8",
+   "accept_ranges": null,
+   "bytes_measured_get": 2403920,
+   "note": "no Content-Length (chunked); size measured by a full GET on 2026-12-12 21:08 UTC",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://opendata.stat.gov.rs/data/WcfJsonRestService.Service1.svc/dataset/240204IND01/1/csv": {
+   "status": 200,
+   "via": "GET-range",
+   "bytes": null,
+   "etag": null,
+   "last_modified": null,
+   "content_type": "text/csv; charset=utf-8",
+   "accept_ranges": null,
+   "bytes_measured_get": 2853865,
+   "note": "no Content-Length (chunked); size measured by a full GET on 2026-12-12 21:08 UTC",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://opendata.stat.gov.rs/data/WcfJsonRestService.Service1.svc/dataset/2403040109IND02/1/csv": {
+   "status": 200,
+   "via": "GET-range",
+   "bytes": null,
+   "etag": null,
+   "last_modified": null,
+   "content_type": "text/csv; charset=utf-8",
+   "accept_ranges": null,
+   "bytes_measured_get": 3173900,
+   "note": "no Content-Length (chunked); size measured by a full GET on 2026-12-12 21:08 UTC",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://opendata.stat.gov.rs/data/WcfJsonRestService.Service1.svc/dataset/SIFNAS/1/csv": {
+   "status": 200,
+   "via": "GET-range",
+   "bytes": null,
+   "etag": null,
+   "last_modified": null,
+   "content_type": "text/csv; charset=utf-8",
+   "accept_ranges": null,
+   "bytes_measured_get": 202862,
+   "note": "no Content-Length (chunked); size measured by a full GET on 2026-12-12 21:08 UTC",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://opendata.stat.gov.rs/data/WcfJsonRestService.Service1.svc/dataset/SIFOPS/1/csv": {
+   "status": 200,
+   "via": "GET-range",
+   "bytes": null,
+   "etag": null,
+   "last_modified": null,
+   "content_type": "text/csv; charset=utf-8",
+   "accept_ranges": null,
+   "bytes_measured_get": 6653,
+   "note": "no Content-Length (chunked); size measured by a full GET on 2026-12-12 21:08 UTC",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31355/0_ukupan-broj-stanovnika-naselja.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 231325,
+   "etag": "\"4c89d17ce16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:50:44 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31356/1_stanovnistvo-prema-starosti-i-polu.xlsx": {
+   "status": 206,
+   "via": "GET-range",
+   "bytes": 2328657,
+   "etag": "\"8cc0bd7ee16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:50:47 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31357/2_domacinstva-prema-broju-clanova.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 427684,
+   "etag": "\"d12e2e7fe16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:50:47 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31358/3_porodice-prema-tipu-i-broju-clanova.xlsx": {
+   "status": 206,
+   "via": "GET-range",
+   "bytes": 392106,
+   "etag": "\"4e23d9152e3bdb1:0\"",
+   "last_modified": "Wed, 20 Nov 2024 09:25:05 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31359/0_ukupan-broj-stanovnika.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 18910,
+   "etag": "\"782976c3e16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:52:42 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31360/1_stanovnistvo-prema-nacionalnoj-pripadnosti-i-polu.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 303581,
+   "etag": "\"ed12bc4e16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:52:43 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31361/2_stanovnistvo-prema-starosti-i-polu.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 279535,
+   "etag": "\"47c4ccc4e16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:52:44 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31362/3_stanovnistvo-staro-15-i-vise-godina-prema-skolskoj-spremi-i-polu.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 200039,
+   "etag": "\"95b135c5e16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:52:45 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31364/5_stanovnistvo-staro-15-i-vise-godina-prema-kompjuterskoj-pismenosti-i-polu.xlsx": {
+   "status": 206,
+   "via": "GET-range",
+   "bytes": 120001,
+   "etag": "\"6dc7fcc5e16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:52:46 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31372/13_stanovnistvo-prema-migratornim-obelezjima.xlsx": {
+   "status": 206,
+   "via": "GET-range",
+   "bytes": 34436,
+   "etag": "\"8e583cae16da1:0\"",
+   "last_modified": "Mon, 13 Nov 2023 08:52:54 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31414/17_stanovnistvo-prema-ekonomskoj-aktivnosti-starosti-i-polu.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 861548,
+   "etag": "\"d716949fc834da1:0\"",
+   "last_modified": "Fri, 22 Dec 2023 11:18:43 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31417/20_stanovnistvo-staro-15-i-vise-godina-prema-skolskoj-spremi-polu-starosti-i-tipu-naselja.xlsx": {
+   "status": 206,
+   "via": "GET-range",
+   "bytes": 1537885,
+   "etag": "\"80ac6ad0b852da1:0\"",
+   "last_modified": "Mon, 29 Jan 2024 13:41:08 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31418/4_uporedni-pregled-broja-stanovnika-1948-2022.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 503730,
+   "etag": "\"72ba2769565da1:0\"",
+   "last_modified": "Thu, 22 Feb 2024 13:45:57 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31419/5_uporedni-pregled-broja-domacinstava-1948-2022.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 480887,
+   "etag": "\"fb3693779565da1:0\"",
+   "last_modified": "Thu, 22 Feb 2024 13:45:59 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://popis2022.stat.gov.rs/media/31429/t1i.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 896316,
+   "etag": "\"59de2e61c3bcda1:0\"",
+   "last_modified": "Wed, 12 Jun 2024 12:23:49 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://publikacije.stat.gov.rs/G2025/Pdf/G202513052.pdf": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 28566198,
+   "etag": "\"2b1650f54f90dc1:0\"",
+   "last_modified": "Wed, 28 Jan 2026 12:16:40 GMT",
+   "content_type": "application/pdf",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://publikacije.stat.gov.rs/G2025/Xls/G202513052.xlsx": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 2151510,
+   "etag": "\"61a470ce5290dc1:0\"",
+   "last_modified": "Wed, 28 Jan 2026 12:37:03 GMT",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/0011cfaf4be09ba02c4ce0f107d4bdb9b489b3eb/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4329095,
+   "etag": "\"08afc99513883e38197593229a4dfcce788af3ac4dba4ed24d4bbfc0d2182b95\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/43ee094f641ea7f12802bf9a030c05826d9d4397/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4330153,
+   "etag": "\"ed25f0b276980b68de86a72ebec202716df0999a25bd4060bc4656a7e70f2c36\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/532a60e2094e7f5d69ba502993601f35ba649547/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4329378,
+   "etag": "\"cf737ccc6ee97dd3c114013c9a2ee27c0c1e2798b83c90b5a88a79f2f6b9f410\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/geo/municipalities.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 299247,
+   "etag": "\"eeafe629610aad2e10fd20ee45861d688622d36bf7b39dfec7045334fe09c699\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/geo/quarter_addresses.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 496,
+   "etag": "\"00a87be7cbd1610438d1c14cdc43ada571954b5ab98a4881852529646d4d6c3a\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/geo/quarters.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 54838,
+   "etag": "\"9b309d44ebb2f6a8f93adea828ac52ab4c6bdc27eeef2229c99e0d2c87be1c8c\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/geo/settlements.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 6629848,
+   "etag": "\"ef107946e14c79f7ff101a3d6b647e9d1791d7efbc05b12ae8e232b3d1b996f0\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/places.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 68,
+   "etag": "\"d3e941d70059c122673b22bfb19983ed0097838540be2d391e48bd96d956fb07\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 495,
+   "etag": "\"ff5cb9ee3003b392a2ae5c6d2886217aa54593e038a8044f4c217c78a41b320b\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/boards.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 7242854,
+   "etag": "\"da450c6505b18c6386690ac8908b028cb93b73cb596339e106ea04749c8c1c11\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/commission.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 880316,
+   "etag": "\"fdf7310a92d91ad062cdfdc3029c7672278cd4112ba6e04b8b9e8899fe12cae3\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/documents.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1548078,
+   "etag": "\"6287b8b6ea02a3f987c8690ed14f81eb8037452fe50f53cc2da8386bb8a13cad\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/first_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 346296,
+   "etag": "\"dcdd5531c9b376d6dbd0977ddb7c07d2394fa5cc309118780ff2cc6d4a0f4fb3\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/flags_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 28673,
+   "etag": "\"7a85c86c8fee035e059c89d010c95b5f2ce755d65e9b541460e97268b710a656\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/meta.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4545,
+   "etag": "\"6a92a716816a22b776ed33cf492c08941cd2a8ff02f90e7f6e84a9550f0b21bb\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4247181,
+   "etag": "\"093f302c076a75ab69e9d789b7d2249aaef888a547e1ddb4e4e47f26f77271b2\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/settlements.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 625231,
+   "etag": "\"1672eb11114df1de764363f084fc7494746045be154045fbd5f37aee01d01169\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/snapshots.jsonl": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 262,
+   "etag": "\"0fc6c025148106cef8df9155e01d1b0f88ce46653356c15b3abaffcc0f4ab7af\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341140/station_lists.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 29877,
+   "etag": "\"46816f69256ff8f62ee8a17c92e02cd14c809f76423eeccabfeebefbb5ebebf1\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/boards.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1454599,
+   "etag": "\"907ffe880437b28cfda348248959b62d8e34ed13c2bc8cdc2faaeab7f12ba43a\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/commission.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 144729,
+   "etag": "\"9d9707fe8ea4c69bd3eb31b8223509b72f697ae8ee531030812319d7966928d5\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/documents.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 248049,
+   "etag": "\"c2adb9eb35d97697bab44769afdfa7156adfb0cd8325a19be380222da8392473\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/first_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 74306,
+   "etag": "\"4407d9cff84d37e85de43c907f52ab93182ec4cf7f83102de71e9a66aba68e85\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/flags_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4561,
+   "etag": "\"2a114cf7a038c5b015f380c6ce0602d30fc4e7a51e06dc9b506b775872d89f36\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/meta.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 3482,
+   "etag": "\"e28511d694d254af15f876cfac4baffd1b9ba017a63ee28f384be314d30cb50a\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 725585,
+   "etag": "\"7457a9f8afe56750c527e9bfd7a8051983811dd0a1f3adecb3ffd234f2280e2d\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/settlements.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 132425,
+   "etag": "\"d712e2375d99693f796289d18264abe1f98261fd3ce5e69c407155a1a7a9c9b2\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/341143/snapshots.jsonl": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 261,
+   "etag": "\"414b2e703f83066eed45ddd905de5ea215aeb60abe0e761091636c52528195a5\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/commission.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 654433,
+   "etag": "\"c5fbdf3e74de2f6b60b2f23247849472b27dfe1dbd87f0ab9d7346566177bbfa\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/documents.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1379990,
+   "etag": "\"7572bd8212c06d44050fc0912ee1e2c09ac9540837795c42ce85d660b963b761\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/first_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 346072,
+   "etag": "\"8c9de5f2b092c61cadaf42426b4abf9bfa23b140748a1685ad39bd3efffcb177\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/flags_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 30877,
+   "etag": "\"5f386cddbc8ff08c0f78d91ab10b6b0869a13c7e90a6d8c7a9192ce41fa4c6ba\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/meta.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 776,
+   "etag": "\"6c951d07f80b368346c3858d2b2b174c7e4749795bea98ddc7a81313d02a58dd\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1477003,
+   "etag": "\"273ae481f3d81e5ba7513e8f11ac5ee806e9d0334fd22833c885f4ba6136dde4\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/settlements.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 574024,
+   "etag": "\"0cd0f046849155abbcb24b7e53a3bd1433cc015ceb1b422193f5e04d00cd81ac\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/snapshots.jsonl": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 294,
+   "etag": "\"c2eef625a7a32c2bf96e87f07a7b9a9071c1046850206954d65fcef96763eb57\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/42732/station_lists.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 27143,
+   "etag": "\"5efc15c60fb1df8008c2d96c75c9db392469e3887389d6b3fbf82c4e1637495f\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/boards.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 32376,
+   "etag": "\"a8c0e878e89402cbc53cd660082fccdb473a02acae653c75947cb08acaf5e7be\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/commission.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 30800,
+   "etag": "\"ee1fbe447b180c9f54e3a71b95342e4aa62e46fb70f99f8aebefd0f51ba420ae\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/documents.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 344025,
+   "etag": "\"8fd8083476c1d2a667f7836c33fc90124968152a09a6b5ca4548793280f40015\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/first_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 53094,
+   "etag": "\"632004d1592b7ef45fc53da153a4124f4c0869fe85ec32a443d2d1ecdb4d3bf2\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/flags_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4893,
+   "etag": "\"89fb28addbae993157def416ba33ec1a11a6d121bcae539042a0416ef85546f5\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/meta.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4632,
+   "etag": "\"8f0d28ebae44c8e6652477d3088ce088415bc89dd25cd02b7de2fd2425fd8c84\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 819288,
+   "etag": "\"f72e278d01b5c4c52ff530a1117b541af254d481dac329643deb27b8b192eb63\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/settlements.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 81494,
+   "etag": "\"117caf807a90b202ecaf94d3f31a1840a6593340173d4bbf2585cde02bdd43cd\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/567956/snapshots.jsonl": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 261,
+   "etag": "\"84ae472667e0aaa2f21c5a8267e6ac3bda4fd07151d08453bf25c07d97a99860\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/boards.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 7422813,
+   "etag": "\"a3756ea5cb098e92027e268788e6d2c32479f8b6e65a05c6b89ad12b1037b5de\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/changes.jsonl": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 15966,
+   "etag": "\"495eded9555601818b47558b7558008172ed17744ed8701e56fdd9ac37dd042f\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/commission.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 683364,
+   "etag": "\"71db8931c6b9b7686dea4fe234aad8de24091c63d31c366c91a8f2b1646d77b0\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/documents.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1797691,
+   "etag": "\"df828956919e422b13927bedff2da0d1feec93f0d8e805fba4545e0c91d2d5dd\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/first_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 351356,
+   "etag": "\"5ca57a7d77d57c4b7508dbad30c02366eb2d13c5aeb8f6fd4b280ae346a9d3b7\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/flags_seen.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 30367,
+   "etag": "\"8a488208e2fcb02f6cbb970e627140167342fee634bb8f4f99ef5b71a53d5022\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/meta.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 5666,
+   "etag": "\"81efe5741e7226566ebd14a5ffe2c9e7d98e11ca9e9d7aa02df5ad20d4ef3bf8\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/observer_reviews.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 65,
+   "etag": "\"80c89dc6858de1ef1f9b82fbeeb3a6d34b54927f686a19d17b7f5b5608bb5af6\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/observers.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 971316,
+   "etag": "\"daaf1a39610d7b113f473c7e446cd9be56d04ee4bf9ab9ee8b677c8312d3b6ca\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4330153,
+   "etag": "\"ed25f0b276980b68de86a72ebec202716df0999a25bd4060bc4656a7e70f2c36\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/settlements.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 631930,
+   "etag": "\"7d73b8213dcb47608c2852d0a1cf083e04dc0311123799da2c998cd62f48d85a\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/snapshots.jsonl": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1799,
+   "etag": "\"b6d4634f59b18842344a14d0f8a2fc993b7ef243aad6d61aca826e12ee196620\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/state.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 58,
+   "etag": "\"c59501ce3621cb7b9f2fd5f198e0f45b382f07ef6beec4bea9fb9718c561fe41\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/rounds/680072/station_lists.json": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 36374,
+   "etag": "\"06ac7473d58c807e8b04299f39a00a0f0dbf2fffe3c63b318811bc44f34b5e90\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/settlements.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1129,
+   "etag": "\"acded13c5038d226fe322c7d091d8f932a19e0af86d7a7c83d0e56027000cb9f\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/60eef4cadca31dc52c5aedf61f38af03636bcf55/data/station_lists.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 8467,
+   "etag": "\"9287c6897133255c5a3454802dd7cd9ec769e56994df91d02f5c84cc2dbab6df\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/73c57c81cfd52bcf3732ac4f21334fa8cc451aeb/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4327947,
+   "etag": "\"0e86585469d277d272b0eb9c4df78fbc69b803d96a5d9c13bff4c479ebdf996d\"",
+   "last_modified": null,
+   "content_type": "application/octet-stream",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/b882b28ad7487be1969be179eb1bd7f0e2b057b5/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4329378,
+   "etag": "\"f7fd949ed3d4646767e88fc75253b2327fe773e355e6d96d9844710ba2250dbe\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/b9df4ef494c36adf6a4d5d1c313533ccc41443bb/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4329128,
+   "etag": "\"67d669850b5490ebe8c2274b764478acf5e96033ba3a25f2cd3920beb459f1b0\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://raw.githubusercontent.com/javni-uvid/izborna-analiza/d6ef7c902c7dfab632fa7457924dceb1d8e91ffd/data/rounds/680072/results.csv": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 4329378,
+   "etag": "\"3ef9f1751067dfec0f99440a42a2856caa64a1d61276e52934f1f3a279250877\"",
+   "last_modified": null,
+   "content_type": "text/plain; charset=utf-8",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://storage.googleapis.com/sage-archive/csv/Serbia/SAGE_Serbia_2012_csv.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 2684372,
+   "etag": "\"b42195020e2fc8e23223bb5086d8cadf\"",
+   "last_modified": "Fri, 04 Dec 2026 10:15:12 GMT",
+   "content_type": "application/x-zip-compressed",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://storage.googleapis.com/sage-archive/csv/Serbia/SAGE_Serbia_2014_csv.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1526620,
+   "etag": "\"df0f06e5620aa094551df5fc3858f437\"",
+   "last_modified": "Fri, 04 Dec 2026 10:15:20 GMT",
+   "content_type": "application/x-zip-compressed",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://storage.googleapis.com/sage-archive/csv/Serbia/SAGE_Serbia_2016_csv.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1494146,
+   "etag": "\"4a8fe87a1f121b4a3c43d151cb6c5fce\"",
+   "last_modified": "Fri, 04 Dec 2026 10:15:20 GMT",
+   "content_type": "application/x-zip-compressed",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://storage.googleapis.com/sage-archive/csv/Serbia/SAGE_Serbia_2017_csv.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 984143,
+   "etag": "\"032516bd8e361aefc0f8efd6ff0dffc3\"",
+   "last_modified": "Fri, 04 Dec 2026 10:15:22 GMT",
+   "content_type": "application/x-zip-compressed",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://storage.googleapis.com/sage-archive/csv/Serbia/SAGE_Serbia_2020_csv.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1581221,
+   "etag": "\"bcb3ce88969b9afe0ae90ae51549f04e\"",
+   "last_modified": "Fri, 04 Dec 2026 10:15:23 GMT",
+   "content_type": "application/x-zip-compressed",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://storage.googleapis.com/sage-archive/csv/Serbia/SAGE_Serbia_2022_csv.zip": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 2410616,
+   "etag": "\"20df8b519cbce187e15715f2e3550ae1\"",
+   "last_modified": "Fri, 04 Dec 2026 10:15:24 GMT",
+   "content_type": "application/x-zip-compressed",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SRB/ADM1/geoBoundaries-SRB-ADM1.geojson": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1070901,
+   "etag": "\"507ccbacc1f9377af92fe70f28bb587e\"",
+   "last_modified": null,
+   "content_type": "application/octet-stream",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SRB/ADM1/geoBoundaries-SRB-ADM1_simplified.geojson": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 326594,
+   "etag": "\"8d450a4fb2e9f0abc4866d89f83782c5\"",
+   "last_modified": null,
+   "content_type": "application/octet-stream",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SRB/ADM2/geoBoundaries-SRB-ADM2.geojson": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1678068,
+   "etag": "\"895c666720e5643a21a5c19e434ecc07\"",
+   "last_modified": null,
+   "content_type": "application/octet-stream",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SRB/ADM2/geoBoundaries-SRB-ADM2_simplified.geojson": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 689809,
+   "etag": "\"2d9c2bcb796f5ad0f9c86706dafad625\"",
+   "last_modified": null,
+   "content_type": "application/octet-stream",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  },
+  "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/317/350/Tabela_3_po_birackim_mestima_predsednik_17_04_2022_01h16.XLS": {
+   "status": 200,
+   "via": "HEAD",
+   "bytes": 1640960,
+   "etag": "\"190a00-5de944371e48f\"",
+   "last_modified": "Mon, 09 May 2022 13:34:11 GMT",
+   "content_type": "application/vnd.ms-excel",
+   "accept_ranges": "bytes",
+   "checked_utc": "2026-12-12T21:00Z"
+  }
+ }
+}

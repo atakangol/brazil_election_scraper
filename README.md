@@ -183,3 +183,31 @@ Tests (stdlib only): `python -m unittest discover -s tests -t .`
 - Downloads **BU only** (not RDV/LOG/IMGBU); EA18 still stores all filenames / every hash revision.
 - Implementation may change; end result is a time series of section-level presidential vote arrivals with TSE and local timestamps.
 - Stay under TSE’s **100 req/s/IP** limit; default is 60.
+
+## Multi-country layout
+
+Brazil stays on the commands above (`python -m tse_scraper`, `python -m analysis.build_night`). Additional countries live under `countries/<nation>/`. The shared ballot-box tools are `analysis/universal/` (`python -m analysis.universal`) and read only canonical folders. Serbia is the first country beside Brazil. Layout and the canonical v1.0 contract: [docs/architecture.md](docs/architecture.md). Serbia commands: [docs/serbia-retrieval-pipeline.md](docs/serbia-retrieval-pipeline.md).
+
+Downloaded archives under `countries/*/data/` stay out of git. `countries/serbia/scripts/retrieval/verified_urls.json` is the URL catalog and is tracked.
+
+From the repository root:
+
+```powershell
+$env:PYTHONPATH = "countries\serbia\scripts"
+python -m rik_scraper --help
+python -m retrieval --list
+python -m retrieval --dry-run --tier 1 --dest countries\serbia\data\enrichment
+python countries\serbia\scripts\adapt_canonical.py --help
+python -m analysis.universal --help
+python -m analysis.universal validate --election countries\serbia\data\canonical\2026_parliamentary
+```
+
+```bash
+export PYTHONPATH=countries/serbia/scripts
+python -m rik_scraper --help
+python -m retrieval --list
+python -m retrieval --dry-run --tier 1 --dest countries/serbia/data/enrichment
+python -m analysis.universal qc --election countries/serbia/data/canonical/2026_parliamentary
+```
+
+`list-rounds` calls RIK and is the live lookup for a runoff id. `--list` and `--dry-run` do not download. On Windows, `pip install tzdata` supplies the Belgrade timezone used by `adapt_canonical.py`. Tests, with no network: `python -m unittest discover -s tests -t .`
