@@ -8,6 +8,8 @@ See [docs/tse-scraper-brief.md](docs/tse-scraper-brief.md) for the research brie
 
 The night-of analysis database is [analysis/night.sqlite](analysis/night.sqlite) (Git LFS). How to query it, and which clocks are usable, is in [analysis/share/README.md](analysis/share/README.md).
 
+TSE and IBGE files used to enrich those sections download into a separate folder, for example `E:\Brazilelection data\enrichment`. The layout, join keys, and the resumable downloader are in [docs/enrichment-storage.md](docs/enrichment-storage.md).
+
 ## Defaults
 
 | | 2nd round (default) | 1st round |
