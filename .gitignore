@@ -20,3 +20,11 @@ status/
 .mypy_cache/
 dist/
 build/
+
+# Enrichment downloads are multi-GB and live outside the checkout
+# (E:\Brazilelection data\enrichment). These names catch a run pointed
+# at a folder inside the repository. Source under analysis/enrichment/
+# is not matched by the leading slash.
+/enrichment/
+*.part
+*.part.incoming
