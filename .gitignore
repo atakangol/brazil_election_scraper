@@ -13,6 +13,19 @@ data_*/
 *.sqlite-*
 # The finished night-of extract. Other sqlite files are copies or archives.
 !analysis/night.sqlite
+
+# Country archives (live, historical, canonical, enrichment) stay out of git.
+# `data/` above ignores every directory named data, so the country data
+# directory is re-included and then its contents are ignored again.
+# A README.md placed directly in countries/<nation>/data/ stays tracked.
+# Code, retrieval/README.md, and verified_urls.json live under scripts/ and are tracked.
+!countries/*/data/
+countries/*/data/*
+!countries/*/data/README.md
+# Interrupted downloads. Source trees are not named *.part.
+*.part
+*.part.incoming
+manifest.json.lock
 status/
 *.log
 .DS_Store

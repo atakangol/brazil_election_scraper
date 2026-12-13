@@ -1,5 +1,5 @@
 ---
-description: Never delete Brazil election archive data
+description: Never delete election archive data
 alwaysApply: true
 ---
 
@@ -28,3 +28,11 @@ The same ban applies if those files are on another drive or inside this repo.
 ```
 
 A merge or a rename does not authorize deleting the source folders. If a command would remove archive files, stop and ask.
+
+The same ban covers every country's archive under `countries/*/data/` in this repository, and the same files if they are copied to another drive (for example `E:\Serbiaelection data`):
+
+- `countries/*/data/live/` (every `data_r1*`, `data_r2*`, and `data_r1_shardKofN` folder, `archive.sqlite3` and its `-journal`/`-wal`/`-shm`, `snapshots.jsonl`, `raw/` snapshots, `rik_logger.sqlite`, `night*.sqlite` merge outputs)
+- `countries/*/data/historical/`, `raw/`, `enrichment/` (and its `manifest.json`), `izborna-analiza/`
+- any later copy under names such as `r1_20261227` or `r2_20270110`, and zips of shard folders
+
+`countries/*/data/canonical/` is derived. An adapter may rebuild it only with an explicit `--overwrite`. Nothing else may replace those files. A merge still does not authorize deleting the source folders.
