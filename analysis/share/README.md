@@ -169,3 +169,5 @@ There is no index beyond the primary keys. A join like that one over a whole rou
 The national replay is done. The open question is whether the national lead could have been called earlier by reading each state's partial share, instead of trusting the raw national tally. Early ballots are not a random sample, which is why the lead-sticks time is the optimistic one.
 
 That work starts from `section` and `section_vote`. Group by `uf` (or `municipality_code`) and by `substr(tse_receipt_utc, 1, 16)`, then accumulate. Do not use round-1 `tse_avail_utc` or `local_download_utc` for a night-of question.
+
+A first clustering forecast for the same question is written up in [../clustering_results/RESULTS.md](../clustering_results/RESULTS.md) and run with `python -m analysis.clustering`. It clusters sections on Round 1 and replays Round 2 on `tse_receipt_utc`. A state-by-state partial-share replay is a separate reading and is still open. The night database is not modified.
