@@ -20,12 +20,18 @@ from analysis.clustering.frame import (
     load_frame,
 )
 from analysis.clustering.kmeans import kmeans
+from analysis.clustering.municipality import (
+    build_municipalities,
+    forecast_municipality,
+    replay_municipality,
+)
 from analysis.clustering.replay import (
     clock_fields,
     first_stable,
     forecast_share,
     fraction_ends,
     minute_ends,
+    receipt_order,
     receipt_order,
     replay,
 )
@@ -254,6 +260,160 @@ class FeatureAndClusterTest(unittest.TestCase):
         self.assertEqual(result.labels.shape, (3,))
 
 
+class MunicipalityTest(unittest.TestCase):
+    def _two_section_mun(self):
+        # One municipality, two sections with very different Round 1 shares.
+        # Municipality Round 1 two-candidate share is 0.50. Section B's own
+        # Round 1 share is 0.80 and must not be used.
+        frame = _frame(
+            ufs=["SP", "SP"],
+            muns=[0, 0],
+            r1=[(20, 80, 0), (80, 20, 0)],
+            r2=[(40, 60), (60, 40)],
+            reg1=[100, 100],
+            reg2=[100, 100],
+            receipt=["2026-10-25T23:00:00", "2026-10-25T23:10:00"],
+        )
+        return frame, build_municipalities(frame)
+
+    def test_aggregate_keeps_national_totals_and_municipality_baseline(self):
+        frame, table = self._two_section_mun()
+        self.assertEqual(table.n, 1)
+        self.assertEqual(int(table.r1_v13.sum()), 100)
+        self.assertAlmostEqual(float(table.r1_tc[0]), 0.50)
+        self.assertEqual(int(table.n_sections[0]), 2)
+
+    def test_swing_uses_the_municipality_baseline_not_the_section(self):
+        frame, table = self._two_section_mun()
+        labels = np.zeros(1, dtype=np.int32)
+        reported = np.array([True, False])
+        share = forecast_municipality(
+            variant="swing", design="live", reported=reported,
+            section_mun=table.section_mun, section_cluster=labels[table.section_mun],
+            mun_labels=labels, mun_n_sections=table.n_sections, mun_r1_tc=table.r1_tc,
+            r2_v13=frame.r2_v13.astype(np.float64), r2_valid=frame.r2_valid.astype(np.float64),
+            r2_registered=frame.r2_registered.astype(np.float64),
+        )
+        # Arrived section share 0.40, municipality Round 1 share 0.50, swing -0.10.
+        # Unarrived section gets 0.50 - 0.10 = 0.40, so the national forecast is 0.40.
+        # Using section B's own Round 1 share 0.80 would have predicted 0.70 and a
+        # national share of 0.55.
+        self.assertAlmostEqual(share, 0.40)
+
+    def test_completion_ignores_a_half_reported_municipality(self):
+        frame, table = self._two_section_mun()
+        labels = np.zeros(1, dtype=np.int32)
+        reported = np.array([True, False])
+        live = forecast_municipality(
+            variant="level", design="live", reported=reported,
+            section_mun=table.section_mun, section_cluster=labels[table.section_mun],
+            mun_labels=labels, mun_n_sections=table.n_sections, mun_r1_tc=table.r1_tc,
+            r2_v13=frame.r2_v13.astype(np.float64), r2_valid=frame.r2_valid.astype(np.float64),
+            r2_registered=frame.r2_registered.astype(np.float64),
+        )
+        done = forecast_municipality(
+            variant="level", design="completion", reported=reported,
+            section_mun=table.section_mun, section_cluster=labels[table.section_mun],
+            mun_labels=labels, mun_n_sections=table.n_sections, mun_r1_tc=table.r1_tc,
+            r2_v13=frame.r2_v13.astype(np.float64), r2_valid=frame.r2_valid.astype(np.float64),
+            r2_registered=frame.r2_registered.astype(np.float64),
+        )
+        naive = forecast_municipality(
+            variant="naive", design="live", reported=reported,
+            section_mun=table.section_mun, section_cluster=labels[table.section_mun],
+            mun_labels=labels, mun_n_sections=table.n_sections, mun_r1_tc=table.r1_tc,
+            r2_v13=frame.r2_v13.astype(np.float64), r2_valid=frame.r2_valid.astype(np.float64),
+            r2_registered=frame.r2_registered.astype(np.float64),
+        )
+        self.assertAlmostEqual(live, naive)
+        self.assertAlmostEqual(live, 0.40)
+        # No municipality is complete, so completion has no cluster estimate and
+        # falls back to the national arrived share as well. With one cluster that
+        # fallback is also the arrived share. The designs diverge once a second
+        # municipality is complete and the partial one is not.
+        self.assertAlmostEqual(done, 0.40)
+
+    def test_designs_diverge_when_one_municipality_is_complete(self):
+        frame = _frame(
+            ufs=["SP", "SP", "BA", "BA"],
+            muns=[0, 0, 1, 1],
+            r1=[(20, 80, 0), (20, 80, 0), (80, 20, 0), (80, 20, 0)],
+            r2=[(30, 70), (30, 70), (70, 30), (70, 30)],
+            reg1=[100, 100, 100, 100],
+            reg2=[100, 100, 100, 100],
+            receipt=["2026-10-25T23:00:00"] * 4,
+        )
+        table = build_municipalities(frame)
+        self.assertEqual(table.n, 2)
+        labels = np.array([0, 1], dtype=np.int32)
+        # Municipality 0 fully in, municipality 1 half in.
+        reported = np.array([True, True, True, False])
+        live = forecast_municipality(
+            variant="level", design="live", reported=reported,
+            section_mun=table.section_mun, section_cluster=labels[table.section_mun],
+            mun_labels=labels, mun_n_sections=table.n_sections, mun_r1_tc=table.r1_tc,
+            r2_v13=frame.r2_v13.astype(np.float64), r2_valid=frame.r2_valid.astype(np.float64),
+            r2_registered=frame.r2_registered.astype(np.float64),
+        )
+        done = forecast_municipality(
+            variant="level", design="completion", reported=reported,
+            section_mun=table.section_mun, section_cluster=labels[table.section_mun],
+            mun_labels=labels, mun_n_sections=table.n_sections, mun_r1_tc=table.r1_tc,
+            r2_v13=frame.r2_v13.astype(np.float64), r2_valid=frame.r2_valid.astype(np.float64),
+            r2_registered=frame.r2_registered.astype(np.float64),
+        )
+        # Live: cluster 1 has the partial municipality at share 0.70, so the
+        # unarrived section is imputed at 0.70. Arrived votes: 30+30+70=130 of 300.
+        # Imputed 70. Forecast (130+70)/400 = 0.50.
+        self.assertAlmostEqual(live, 0.50)
+        # Completion: cluster 1 has no completed municipality, so the unarrived
+        # section falls back to the national arrived share 130/300. 
+        # Forecast (130 + 100*130/300) / 400.
+        expected = (130 + 100 * (130 / 300)) / 400
+        self.assertAlmostEqual(done, expected)
+        self.assertNotAlmostEqual(live, done)
+
+    def test_replay_matches_the_reference_forecast(self):
+        frame = _frame(
+            ufs=["SP", "SP", "BA", "BA"],
+            muns=[0, 0, 1, 1],
+            r1=[(40, 60, 0), (50, 50, 0), (70, 30, 0), (60, 40, 0)],
+            r2=[(45, 55), (55, 45), (65, 35), (58, 42)],
+            reg1=[120, 120, 120, 120],
+            reg2=[120, 120, 120, 120],
+            receipt=[
+                "2026-10-25T23:00:00", "2026-10-25T23:05:00",
+                "2026-10-25T23:05:00", "2026-10-25T23:20:00",
+            ],
+        )
+        table = build_municipalities(frame)
+        labels = {1: np.zeros(table.n, dtype=np.int32), 2: np.array([0, 1], dtype=np.int32)}
+        order = receipt_order(frame.receipt)
+        ends = minute_ends(frame.receipt, order)
+        series = replay_municipality(
+            frame, table, labels, design="live",
+            order_name="receipt", order=order, ends=ends, with_clock=True,
+        )
+        reported = np.zeros(frame.n, dtype=bool)
+        prev = 0
+        swing = next(s for s in series if s.variant == "swing" and s.k == 2)
+        for t, end in enumerate(ends):
+            reported[order[prev:int(end)]] = True
+            prev = int(end)
+            expected = forecast_municipality(
+                variant="swing", design="live", reported=reported,
+                section_mun=table.section_mun,
+                section_cluster=labels[2][table.section_mun],
+                mun_labels=labels[2], mun_n_sections=table.n_sections, mun_r1_tc=table.r1_tc,
+                r2_v13=frame.r2_v13.astype(np.float64),
+                r2_valid=frame.r2_valid.astype(np.float64),
+                r2_registered=frame.r2_registered.astype(np.float64),
+            )
+            self.assertAlmostEqual(swing.share_13[t], expected, places=9)
+        final = float(frame.r2_v13.sum()) / float(frame.r2_valid.sum())
+        self.assertAlmostEqual(swing.share_13[-1], final, places=9)
+
+
 class LoaderAndCliTest(unittest.TestCase):
     def _write_db(self, path: Path) -> None:
         conn = sqlite3.connect(path)
@@ -363,6 +523,28 @@ class LoaderAndCliTest(unittest.TestCase):
             rc = main(["--rebuild-report", "--out", str(out), "--db", str(db)])
             self.assertEqual(rc, 0)
             self.assertEqual(db.read_bytes(), before)
+
+    def test_municipality_cli_writes_beside_and_refuses_the_section_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "night.sqlite"
+            out = Path(tmp) / "municipality"
+            self._write_db(db)
+            before = db.read_bytes()
+            rc = main([
+                "--unit", "municipality", "--db", str(db), "--out", str(out),
+                "--k", "1", "2", "--orders", "receipt",
+                "--seed", "0", "--n-init", "2", "--max-iter", "15",
+            ])
+            self.assertEqual(rc, 0)
+            self.assertEqual(db.read_bytes(), before)
+            text = (out / "RESULTS.md").read_text(encoding="utf-8")
+            self.assertIn("municipality", text.lower())
+            self.assertIn("ballot 13", text)
+            self.assertTrue((out / "summary.csv").is_file())
+            self.assertTrue((out / "summary_completion.csv").is_file())
+            self.assertTrue((out / "curves_completion_receipt.csv").is_file())
+            meta = (out / "run_meta.json").read_text(encoding="utf-8")
+            self.assertIn("no_section_r1_match", meta)
 
 
 if __name__ == "__main__":

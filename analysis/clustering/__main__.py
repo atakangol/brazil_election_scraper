@@ -4,8 +4,10 @@ The night database is opened read-only. Charts, CSV, and the write-up go to
 ``--out`` (default ``analysis/clustering_results``).
 
     python -m analysis.clustering
+    python -m analysis.clustering --unit municipality
     python -m analysis.clustering --k 1 10 25 --max-sections 8000 --orders receipt
     python -m analysis.clustering --rebuild-report
+    python -m analysis.clustering --unit municipality --rebuild-report
 """
 
 from __future__ import annotations
@@ -38,6 +40,8 @@ HERE = Path(__file__).resolve().parents[1]
 DEFAULT_DB = HERE / "night.sqlite"
 DEFAULT_OUT = HERE / "clustering_results"
 DEFAULT_K = (1, 5, 10, 25, 50, 100, 250, 500)
+DEFAULT_MUN_K = (1, 5, 10, 20, 50, 100, 250, 500)
+DEFAULT_MUN_OUT = DEFAULT_OUT / "municipality"
 
 
 def log(*args: object) -> None:
@@ -53,8 +57,9 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     p.add_argument("--db", type=Path, default=DEFAULT_DB, help="night sqlite (opened read-only)")
-    p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="directory for CSV, PNG, and RESULTS.md")
-    p.add_argument("--k", type=int, nargs="+", default=list(DEFAULT_K))
+    p.add_argument("--unit", choices=("section", "municipality"), default="section")
+    p.add_argument("--out", type=Path, default=None, help="directory for CSV, PNG, and RESULTS.md")
+    p.add_argument("--k", type=int, nargs="+", default=None)
     p.add_argument("--orders", nargs="+", choices=("receipt", "random"), default=["receipt", "random"])
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--max-sections", type=int, default=None, help="development subsample, drawn after the full-file checks")
@@ -104,13 +109,175 @@ def _k1_gap(series) -> float:
     return max(gaps) if gaps else float("nan")
 
 
+def _run_municipality(args: argparse.Namespace) -> int:
+    """Cluster municipalities and replay both the live and the completion designs."""
+    from analysis.clustering.kmeans import default_n_init, kmeans
+    from analysis.clustering.municipality import (
+        build_municipalities,
+        build_municipality_features,
+        replay_municipality,
+    )
+    from analysis.clustering.municipality_report import render_municipality, write_comparison
+    from analysis.clustering.replay import fraction_ends, minute_ends, receipt_order
+    from analysis.clustering.report import write_curves
+
+    if any(k < 1 for k in args.k):
+        raise SystemExit("--k values must be >= 1")
+    if args.max_sections is not None:
+        raise SystemExit("--max-sections is a section-level subsample; municipality runs use the loaded frame")
+    args.k = list(dict.fromkeys(args.k))
+    ensure_db(args.db)
+    size_before = args.db.stat().st_size
+    sidecars = [Path(str(args.db) + suffix) for suffix in ("-wal", "-shm", "-journal")]
+    sidecars_before = {path: path.exists() for path in sidecars}
+
+    t0 = time.perf_counter()
+    log(f"loading {args.db}")
+    frame, info = load_frame(args.db)
+    log(
+        f"  {info['n_sections']:,} sections, roll {info['registered']:,}, "
+        f"missing receipts {info['n_missing_receipt']:,}, {info['totals_check']}"
+    )
+    checked = check_cumulative(args.db, frame)
+    log(f"  cumulative check: {checked['status']}")
+    if checked["status"] == "mismatch":
+        raise SystemExit(f"receipt replay does not match cumulative: {checked}")
+
+    table = build_municipalities(frame)
+    log(f"  {table.n:,} municipalities keyed by (uf, municipality_code)")
+    features = build_municipality_features(
+        table, uf_weight=args.uf_weight, region_weight=args.region_weight
+    )
+    if not np.isfinite(features.values).all():
+        raise SystemExit("municipality feature matrix has non-finite values")
+    base_inertia = float(((features.values - features.values.mean(axis=0)) ** 2).sum())
+
+    labels_by_k: dict[int, np.ndarray] = {}
+    fits = []
+    for k in args.k:
+        n_init = args.n_init if args.n_init is not None else default_n_init(k)
+        log(f"k-means k={k} (restarts={n_init})")
+        started = time.perf_counter()
+        result = kmeans(features.values, k, seed=args.seed, n_init=n_init, max_iter=args.max_iter)
+        elapsed = time.perf_counter() - started
+        labels_by_k[int(result.k)] = result.labels
+        sizes = np.bincount(result.labels, minlength=result.k)
+        den = table.r1_v13 + table.r1_v22
+        dsum = np.bincount(result.labels, weights=den, minlength=result.k)
+        nsum = np.bincount(result.labels, weights=table.r1_v13, minlength=result.k)
+        share = np.full(result.k, np.nan)
+        ok = dsum > 0
+        share[ok] = nsum[ok] / dsum[ok]
+        finite = share[np.isfinite(share)]
+        fits.append({
+            "k": int(result.k),
+            "inertia": result.inertia,
+            "inertia_ratio": result.inertia / base_inertia if base_inertia else float("nan"),
+            "n_iter": result.n_iter,
+            "n_init": result.n_init,
+            "seconds": round(elapsed, 2),
+            "size_min": int(sizes.min()),
+            "size_median": float(np.median(sizes)),
+            "size_max": int(sizes.max()),
+            "r1_share_min": None if finite.size == 0 else float(finite.min()),
+            "r1_share_max": None if finite.size == 0 else float(finite.max()),
+        })
+        log(f"  sizes {int(sizes.min()):,}–{int(sizes.max()):,}, {elapsed:.1f}s")
+
+    live: list = []
+    completion: list = []
+    orders = []
+    if "receipt" in args.orders:
+        order = receipt_order(frame.receipt)
+        ends = minute_ends(frame.receipt, order)
+        orders.append(("receipt", order, ends, True))
+    if "random" in args.orders:
+        order = np.random.default_rng(args.seed).permutation(frame.n)
+        ends = fraction_ends(frame.r2_registered, order, args.random_step)
+        orders.append(("random", order, ends, False))
+    for order_name, order, ends, with_clock in orders:
+        log(f"replaying {order_name}: live and completion")
+        live.extend(replay_municipality(
+            frame, table, labels_by_k, design="live",
+            order_name=order_name, order=order, ends=ends, with_clock=with_clock,
+        ))
+        completion.extend(replay_municipality(
+            frame, table, labels_by_k, design="completion",
+            order_name=order_name, order=order, ends=ends, with_clock=with_clock,
+        ))
+        log(f"  {len(ends):,} checkpoints")
+
+    den_r1 = float(table.r1_v13.sum() + table.r1_v22.sum())
+    final = float(frame.r2_v13.sum()) / float(frame.r2_valid.sum())
+    meta = {
+        "unit": "municipality",
+        "primary_design": "live",
+        "n_sections": info["n_sections"],
+        "n_municipalities": table.n,
+        "registered": info["registered"],
+        "r2_v13": info["r2_v13"],
+        "r2_v22": info["r2_v22"],
+        "final_share_13": final,
+        "r1_tc_share_13": float(table.r1_v13.sum()) / den_r1 if den_r1 else float("nan"),
+        "totals_check": info["totals_check"],
+        "cumulative_check": checked,
+        "feature_names": features.names,
+        "uf_weight": args.uf_weight,
+        "region_weight": args.region_weight,
+        "seed": args.seed,
+        "ks": [fit["k"] for fit in fits],
+        "orders": list(args.orders),
+        "max_iter": args.max_iter,
+        "random_step": args.random_step,
+        "fits": fits,
+        "seconds": round(time.perf_counter() - t0, 1),
+        "no_section_r1_match": True,
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    for design_name, series in (("live", live), ("completion", completion)):
+        prefix = "" if design_name == "live" else "completion_"
+        for order_name in ("receipt", "random"):
+            rows = [s for s in series if s.order == order_name]
+            if rows:
+                write_curves(args.out / f"curves_{prefix}{order_name}.csv", rows)
+    (args.out / "run_meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    log("writing charts and RESULTS.md")
+    render_municipality(args.out, live, completion, meta)
+    comparison = write_comparison(DEFAULT_OUT, args.out)
+    if comparison is not None:
+        log(f"comparison {comparison}")
+
+    if args.db.stat().st_size != size_before:
+        raise SystemExit("night database size changed")
+    for path, existed in sidecars_before.items():
+        if path.exists() and not existed:
+            raise SystemExit(f"a sidecar appeared next to the night database: {path}")
+    log(f"done in {meta['seconds']:.0f}s → {args.out / 'RESULTS.md'}")
+    log(f"night database unchanged ({size_before:,} bytes)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.out is None:
+        args.out = DEFAULT_MUN_OUT if args.unit == "municipality" else DEFAULT_OUT
+    if args.k is None:
+        args.k = list(DEFAULT_MUN_K if args.unit == "municipality" else DEFAULT_K)
     _guard_output(args.out, args.db)
+    if args.unit == "municipality" and args.out.resolve() == DEFAULT_OUT.resolve():
+        raise SystemExit(
+            "refusing to write municipality results over the section-level output directory"
+        )
     if args.rebuild_report:
-        rebuild(args.out)
+        if args.unit == "municipality":
+            from analysis.clustering.municipality_report import rebuild_municipality
+            rebuild_municipality(args.out)
+        else:
+            rebuild(args.out)
         log(f"rebuilt {args.out / 'RESULTS.md'}")
         return 0
+    if args.unit == "municipality":
+        return _run_municipality(args)
     if any(k < 1 for k in args.k):
         raise SystemExit("--k values must be >= 1")
     args.k = list(dict.fromkeys(args.k))
